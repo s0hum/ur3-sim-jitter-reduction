@@ -1,0 +1,15 @@
+# Velocity controller for the simulated UR3.
+# Lyrical's sim config doesn't provide a working one, and
+# velocity_controllers/JointGroupVelocityController isn't installed,
+# so we use ForwardCommandController with interface_name: velocity.
+forward_velocity_controller:
+  ros__parameters:
+    type: forward_command_controller/ForwardCommandController
+    interface_name: velocity
+    joints:
+      - shoulder_pan_joint
+      - shoulder_lift_joint
+      - elbow_joint
+      - wrist_1_joint
+      - wrist_2_joint
+      - wrist_3_joint
