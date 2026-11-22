@@ -1,47 +1,102 @@
+"""Turns decoder probabilities into UR3 joint velocities at a steady rate.
+
+Accepts either probability layout on /bci/probs (rest is always last):
+  3 classes  [left, right, rest]                  (fake_decoder)
+  5 classes  [left, right, fists, feet, rest]     (eeg_decoder, PhysioNet)
+
+Class -> motion (joint index in the 6-joint command, direction):
+  left   -> shoulder_pan  (base)  +   rotate left
+  right  -> shoulder_pan  (base)  -   rotate right
+  fists  -> shoulder_lift         -   arm up
+  feet   -> shoulder_lift         +   arm down
+  rest   -> all zero
+
+Soft limits: positions come from /joint_states; a joint already at a limit
+is not driven further past it (the opposite direction is still allowed).
+"""
 import rclpy
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
+from sensor_msgs.msg import JointState
 from std_msgs.msg import Float32MultiArray, Float64MultiArray
+
+# class index -> (joint index, direction); shared with the offline trainer
+from bci_pipeline.jitter_core import CMD_HZ, JOINTS, LIFT, MAP_3, MAP_5, PAN  # noqa: E402
+
+NUMBER = ParameterDescriptor(dynamic_typing=True)
 
 
 class CommandMapper(Node):
     def __init__(self):
         super().__init__('command_mapper')
-        self.declare_parameter('speed', 0.3)       # rad/s for the base joint
-        self.declare_parameter('rate_hz', 50.0)    # command publishing rate
-        self.declare_parameter('max_accel', 0.0)   # rad/s^2; 0 = no smoothing
-        self.declare_parameter('timeout_s', 1.0)   # stop if decoder goes quiet
+        # NUMBER: accept `-p max_accel:=0` as well as `0.0` (ints are cast on read)
+        self.declare_parameter('speed', 0.3, NUMBER)       # rad/s for the moving joint
+        self.declare_parameter('rate_hz', CMD_HZ, NUMBER)   # command publishing rate (50 Hz)
+        self.declare_parameter('max_accel', 0.0, NUMBER)   # rad/s^2; 0 = no smoothing
+        self.declare_parameter('timeout_s', 1.0, NUMBER)   # stop if decoder goes quiet
+        # soft position limits (rad). Lift: UR sim starts upright at -1.57.
+        self.declare_parameter('pan_limits', [-3.0, 3.0], NUMBER)
+        self.declare_parameter('lift_limits', [-2.4, -0.8], NUMBER)
 
-        self.dt = 1.0 / self.get_parameter('rate_hz').value
-        self.target = 0.0
-        self.current = 0.0
+        self.dt = 1.0 / float(self.get_parameter('rate_hz').value)
+        self.target = [0.0] * 6
+        self.current = [0.0] * 6
+        self.pos = {}                              # joint name -> position
         self.last_msg_time = self.get_clock().now()
+        self.warned_limit = set()
 
         self.create_subscription(Float32MultiArray, '/bci/probs', self.on_probs, 10)
+        self.create_subscription(JointState, '/joint_states', self.on_joints, 10)
         self.pub = self.create_publisher(
             Float64MultiArray, '/forward_velocity_controller/commands', 10)
         self.create_timer(self.dt, self.tick)
 
+    def on_joints(self, msg):
+        self.pos.update(zip(msg.name, msg.position))
+
     def on_probs(self, msg):
-        speed = self.get_parameter('speed').value
-        i = max(range(len(msg.data)), key=lambda k: msg.data[k])
-        # 0 = left, 1 = right, 2 = rest
-        self.target = {0: speed, 1: -speed}.get(i, 0.0)
+        p = list(msg.data)
+        mapping = MAP_5 if len(p) == 5 else MAP_3
+        i = max(range(len(p)), key=lambda k: p[k])
+        target = [0.0] * 6
+        if i in mapping:
+            joint, sign = mapping[i]
+            target[joint] = sign * float(self.get_parameter('speed').value)
+        self.target = target
         self.last_msg_time = self.get_clock().now()
+
+    def limited(self, joint, v):
+        """Zero velocity that would push a joint further past its soft limit."""
+        name = JOINTS[joint]
+        if name not in self.pos or v == 0.0:
+            return v
+        lo, hi = (float(x) for x in self.get_parameter(
+            {PAN: 'pan_limits', LIFT: 'lift_limits'}.get(joint, 'pan_limits')).value)
+        q = self.pos[name]
+        if (q >= hi and v > 0) or (q <= lo and v < 0):
+            if name not in self.warned_limit:
+                self.get_logger().warning(f'{name} at soft limit ({q:.2f} rad) - holding')
+                self.warned_limit.add(name)
+            return 0.0
+        self.warned_limit.discard(name)
+        return v
 
     def tick(self):
         age = (self.get_clock().now() - self.last_msg_time).nanoseconds * 1e-9
-        if age > self.get_parameter('timeout_s').value:
-            self.target = 0.0
+        if age > float(self.get_parameter('timeout_s').value):
+            self.target = [0.0] * 6
 
-        a = self.get_parameter('max_accel').value
-        if a > 0.0:
-            step = a * self.dt
-            self.current += max(-step, min(step, self.target - self.current))
-        else:
-            self.current = self.target
+        a = float(self.get_parameter('max_accel').value)
+        for j in range(6):
+            tgt = self.limited(j, self.target[j]) if j in (PAN, LIFT) else 0.0
+            if a > 0.0:
+                step = a * self.dt
+                self.current[j] += max(-step, min(step, tgt - self.current[j]))
+            else:
+                self.current[j] = tgt
+            self.current[j] = self.limited(j, self.current[j]) if j in (PAN, LIFT) else 0.0
 
-        # Only the base (shoulder_pan_joint) moves; other 5 joints held at 0 velocity.
-        self.pub.publish(Float64MultiArray(data=[self.current, 0.0, 0.0, 0.0, 0.0, 0.0]))
+        self.pub.publish(Float64MultiArray(data=list(self.current)))
 
 
 def main():

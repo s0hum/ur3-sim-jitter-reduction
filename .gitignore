@@ -4,3 +4,5 @@ log/
 bags/
 __pycache__/
 *.pyc
+data/
+models/

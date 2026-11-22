@@ -1,0 +1,8 @@
+# EEG side (offline training + eeg_decoder node). Install: ./scripts/setup_eeg.sh
+numpy
+scipy
+scikit-learn
+mne
+joblib
+# optional: figure in results/ from train_reducer
+matplotlib
