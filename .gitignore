@@ -1,8 +1,22 @@
+# colcon build output
 build/
 install/
 log/
+
+# recorded runs
 bags/
+
+# Python
 __pycache__/
 *.pyc
+
+# downloaded EEG data (re-download with download_data)
 data/
-models/
+
+# trained models: keep the reducer parameters (small, cited by Figure 1), ignore decoders
+models/*
+!models/jitter_reducer_*.json
+
+# OS / editor
+.DS_Store
+.vscode/

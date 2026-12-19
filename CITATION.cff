@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "ur3-sim-jitter-reduction: a testbed for measuring and reducing command jitter in an EEG-driven robotic arm"
+type: software
+authors:
+  - family-names: Gupta
+    given-names: Sohum
+repository-code: "https://github.com/s0hum/ur3-sim-jitter-reduction"
+license: MIT
+date-released: 2026-12-05
+keywords:
+  - brain-computer interface
+  - EEG
+  - motor imagery
+  - ROS 2
+  - Gazebo
+  - UR3
+  - jitter reduction
