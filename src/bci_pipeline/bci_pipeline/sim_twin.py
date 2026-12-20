@@ -14,6 +14,7 @@ No synthetic jitter is injected: the only jitter is the real decoder's.
 
   ros2 run bci_pipeline sim_twin --split train
   ros2 run bci_pipeline sim_twin --split test --conditions raw reduced learned
+  ros2 run bci_pipeline sim_twin --split test --conditions decision command   # RQ2 ablation
 """
 import argparse
 import json
@@ -43,13 +44,15 @@ def run_session(run, seed, condition, split, args, repo):
                                                      args.decision_hz, use_folds=(split == 'train'))
     t_end = t_dec[-1]
     reducer_params = json.loads(Path(args.reducer).read_text()) if Path(args.reducer).exists() else {}
-    if condition == 'reduced':
+    # reduced = decision filter + command reducer; decision / command = one stage only (RQ2 ablation)
+    if condition in ('reduced', 'decision', 'command'):
         require_real_data_params(reducer_params, args.reducer)
-    dfilt = DecisionFilter(**reducer_params['decision_filter']) if condition == 'reduced' else None
+    dfilt = DecisionFilter(**reducer_params['decision_filter']) \
+        if condition in ('reduced', 'decision') else None
     red = JitterReducer(cmd_hz=args.cmd_hz, decision_hz=args.decision_hz,
                         **{k: v for k, v in reducer_params['reducer'].items()
                            if k in ('gate_s', 'cutoff_frac', 'order', 'deadband', 'speed')}) \
-        if condition == 'reduced' else None
+        if condition in ('reduced', 'command') else None
     mit = None
     if condition == 'learned':
         require_real_data_params(json.loads(Path(args.mitigator).read_text()), args.mitigator)
@@ -88,8 +91,8 @@ def run_session(run, seed, condition, split, args, repo):
         lim_guard.update(pos)
         v = lim_map.apply(v)
         out['cmd_clean_t'].append(t); out['cmd_clean'].append(v)
-        if condition == 'raw':
-            vc = v                                  # real decoder command, no mitigation
+        if condition in ('raw', 'decision'):
+            vc = v                                  # no command stage (decision: filtered upstream)
         elif red is not None:
             vc = red.step(v)
         else:
@@ -131,7 +134,7 @@ def main():
     ap.add_argument('--seeds', type=int, nargs='+', default=[0],
                     help='repeat index only (the replay is deterministic; no jitter is injected)')
     ap.add_argument('--conditions', nargs='+', default=['raw'],
-                    choices=['raw', 'reduced', 'learned'])
+                    choices=['raw', 'reduced', 'learned', 'decision', 'command'])
     ap.add_argument('--data-dir', default=str(DEFAULT_DATA_DIR))
     ap.add_argument('--model-dir', default=str(DEFAULT_MODEL_DIR))
     ap.add_argument('--runs-dir', default=str(DEFAULT_RUNS_DIR))
