@@ -26,7 +26,13 @@ This is the only tested platform.
    ./scripts/setup.sh
    sudo reboot          # only if setup upgraded graphics/system packages
    ```
-3. Download the EEG data, train the decoder and the jitter reducer on real decoder output (~1 min, ~35 MB for subject S001):
+3. Download the EEG data (PhysioNet EEGMMIDB). One command gets every usable subject; it needs only `python3` + `mne` (or `curl`), not ROS:
+   ```bash
+   ./scripts/download_data.sh            # all 106 usable subjects x 14 runs, ~3.5 GB
+   ./scripts/download_data.sh 1 2 3      # or just some subjects, ~35 MB each
+   ```
+   Files go to `data/MNE-eegbci-data/files/eegmmidb/1.0.0/S###/S###R##.edf`. S088, S092 and S100 are skipped (bad recordings). The script checks free disk space first, skips files you already have (re-run it to resume an interrupted download), and ends by checking that all 14 runs are there for every subject. Set `DATA_DIR=/path` to put the data elsewhere. The per-subject scripts below also download whatever they need, so this step is only required up front for the all-subject runs or offline use.
+4. Train the decoder and the jitter reducer on real decoder output (~1 min for subject S001):
    ```bash
    ./scripts/train_jitter_reducer.sh     # subject 1, executed movements
    ```
@@ -230,7 +236,7 @@ sim_logger records all of it + /joint_states → runs/sim/<session>/
 ./scripts/run_eeg_pipeline.sh full 0 13     # replay only run 13 (fists/feet)
 SPEED=2 ./scripts/run_eeg_pipeline.sh full  # replay 2× faster
 ```
-Split options: `--task real` (default) trains on 3, 5, 7, 9 + baseline 1 and replays 11, 13; `--task imagined` uses 4, 6, 8, 10 → 12, 14; `--task both` uses 3–10 → 11–14. More subjects: `ros2 run bci_pipeline download_data --subjects 1 2 3` or `--all-subjects` (~3.4 GB; exclude S088, S092, S100).
+Split options: `--task real` (default) trains on 3, 5, 7, 9 + baseline 1 and replays 11, 13; `--task imagined` uses 4, 6, 8, 10 → 12, 14; `--task both` uses 3–10 → 11–14. More subjects: `./scripts/download_data.sh` (all usable subjects, ~3.5 GB) or `./scripts/download_data.sh 1 2 3`; inside ROS the same thing is `ros2 run bci_pipeline download_data --subjects 1 2 3` or `--all-subjects`.
 
 **Nodes by hand.**
 ```bash
@@ -259,7 +265,7 @@ config/fwd_vel.yaml              velocity controller definition (see docs/TROUBL
 src/bci_pipeline/                ROS 2 Python package (nodes + train_decoder / train_reducer / download_data)
   eeg_common.py                  preprocessing shared by training and the live node
   jitter_core.py                 filter / reducer / metrics / provenance check shared by nodes and trainer
-scripts/                         setup, build, launch, run and record helpers
+scripts/                         setup, build, launch, run and record helpers (download_data.sh = all EEG data)
 results/                         held-out tables + figures (train_reducer, evaluate_sim; results/twin = offline stand-in)
 runs/                            Phase 6 session logs (sim/), run index + collect/train/eval logs
 models/                          trained decoder (.joblib, git-ignored) + reducer params (.json)
@@ -283,7 +289,7 @@ data/  bags/                     downloaded EDFs and recorded bags (git-ignored)
 
 - Ubuntu with ROS 2 **Lyrical** and Gazebo **Harmonic** (see `scripts/setup.sh`)
 - Python packages for the EEG side (`requirements.txt`): numpy, scipy, scikit-learn, mne, joblib, matplotlib (optional, for the results figure)
-- ~35 MB disk for subject S001 data; ~3.4 GB for all 109 subjects
+- ~35 MB disk for subject S001 data; ~3.5 GB for all 106 usable subjects (`./scripts/download_data.sh`)
 - To regenerate Figure 1: python-pptx and `rsvg-convert`
 
 ---
