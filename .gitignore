@@ -26,3 +26,11 @@ models/*
 # OS / editor
 .DS_Store
 .vscode/
+
+# written by runs, not code
+runs/*.csv
+runs/*.txt
+runs/*.jsonl
+runs/sim_*/
+runs_twin*/
+runs_twin*.out
