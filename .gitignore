@@ -34,3 +34,4 @@ runs/*.jsonl
 runs/sim_*/
 runs_twin*/
 runs_twin*.out
+runs_gazebo*/

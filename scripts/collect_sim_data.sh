@@ -15,15 +15,15 @@
 # Env: SUBJECT (1)  SEEDS ("0" = repeat indices; the replay is deterministic, extra
 #      repeats only capture Gazebo timing variation)  CONDITIONS (test default
 #      "raw reduced learned")  RUNS (override the run list)  RUNS_DIR (default runs/)
-#      DECISION_HZ (4)  CMD_HZ (50)  NOTES ("")
+#      DECISION_HZ (4)  CMD_HZ (50)  NOTES ("")  MODELS_DIR (models/; models/imagined for TASK=imagined)
 # Real time: a 2-min run takes ~2.3 min. train ~ 10 min; test, 3 conditions ~ 15 min.
 set -eo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/jitter_common.sh"
 SPLIT="${1:-}"
 case "$SPLIT" in train|test) ;; *) echo "usage: $0 train|test"; exit 1;; esac
 SEEDS="${SEEDS:-0}"
-MITIGATOR="$REPO_DIR/models/jitter_mitigator_S${S3}.json"
-FOLD_MAP="$REPO_DIR/models/folds/S${S3}_folds.json"
+MITIGATOR="$MODELS_DIR/jitter_mitigator_S${S3}.json"
+FOLD_MAP="$MODELS_DIR/folds/S${S3}_folds.json"
 RUNS_DIR="${RUNS_DIR:-$REPO_DIR/runs}"   # RUNS_DIR=runs_smoke for a throwaway test
 COLLECT_LOG="$RUNS_DIR/collect_log.txt"
 mkdir -p "$RUNS_DIR/sim"
@@ -34,7 +34,7 @@ if [ "$SPLIT" = train ]; then
   if [ ! -f "$FOLD_MAP" ]; then
     echo "==> Training out-of-fold block decoders for the training runs (one time, ~10 s)"
     ros2 run bci_pipeline fold_decoders --subject "$SUBJECT" --model "$MODEL" \
-      --data-dir "$REPO_DIR/data" --model-dir "$REPO_DIR/models"
+      --data-dir "$REPO_DIR/data" --model-dir "$MODELS_DIR"
   fi
 else
   CONDITIONS="${CONDITIONS:-raw reduced learned}"
@@ -142,5 +142,5 @@ print(f\"{m['duration_s']:.0f} s, decision acc {m['decision_acc']:.2f}, joint_st
   done
 done
 echo "$(date -Is) DONE split=$SPLIT" >>"$COLLECT_LOG"
-echo; echo "Done: $N_TOTAL sessions in runs/sim/ (index: runs/index.csv, log: runs/collect_log.txt)"
+echo; echo "Done: $N_TOTAL sessions in $RUNS_DIR/sim/ (log: $COLLECT_LOG)"
 [ "$SPLIT" = train ] && echo "Next: ./scripts/train_mitigator.sh" || echo "Next: ./scripts/evaluate_sim.sh"

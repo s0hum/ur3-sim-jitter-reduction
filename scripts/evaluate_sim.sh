@@ -11,7 +11,7 @@ RUNS_DIR="${RUNS_DIR:-$REPO_DIR/runs}"
 RESULTS_DIR="${RESULTS_DIR:-$REPO_DIR/results}"
 mkdir -p "$RUNS_DIR/logs"
 LOG="$RUNS_DIR/logs/evaluate_sim_$(date +%Y%m%d-%H%M%S).log"
-ARGS=(--subject "$SUBJ" --runs-dir "$RUNS_DIR" --model-dir "$REPO_DIR/models"
+ARGS=(--subject "$SUBJ" --runs-dir "$RUNS_DIR" --model-dir "${MODELS_DIR:-$REPO_DIR/models}"
       --results-dir "$RESULTS_DIR")
 [ -n "${SOURCE:-}" ] && ARGS+=(--source "$SOURCE")
 ros2 run bci_pipeline evaluate_sim "${ARGS[@]}" 2>&1 | tee "$LOG"

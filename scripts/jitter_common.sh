@@ -13,8 +13,12 @@ SUBJECT="${SUBJECT:-1}"
 DECISION_HZ="${DECISION_HZ:-4}"
 CMD_HZ="${CMD_HZ:-50}"
 S3="$(printf %03d "$SUBJECT")"
-MODEL="$REPO_DIR/models/csp_lda_S${S3}.joblib"
-PARAMS="$REPO_DIR/models/jitter_reducer_S${S3}.json"
+# MODELS_DIR: where the decoder, reducer, fold decoders and mitigator live.
+# Default models/ (executed task). The imagined task uses models/imagined
+# (set by run_phase6.sh TASK=imagined); nothing there is trained here.
+MODELS_DIR="${MODELS_DIR:-$REPO_DIR/models}"
+MODEL="$MODELS_DIR/csp_lda_S${S3}.joblib"
+PARAMS="$MODELS_DIR/jitter_reducer_S${S3}.json"
 PIDS=""
 
 check_rates() {
@@ -54,6 +58,14 @@ ensure_built() {
 }
 
 ensure_trained() {
+  if [ "$MODELS_DIR" != "$REPO_DIR/models" ]; then
+    if [ ! -f "$MODEL" ] || ! is_real_params "$PARAMS"; then
+      echo "ERROR: $MODEL or a real-data $PARAMS is missing. For TASK=imagined run first:"
+      echo "  TASK=imagined ./scripts/run_subjects_twin.sh $SUBJECT"
+      exit 1
+    fi
+    return 0
+  fi
   if [ ! -f "$MODEL" ] || ! is_real_params "$PARAMS"; then
     [ -f "$PARAMS" ] && echo "==> $PARAMS was trained on SYNTHETIC jitter - retraining on real decoder output"
     echo "==> Training decoder + reducer for S${S3} on PhysioNet EEGMMIDB (one time, ~1 min)"
