@@ -13,7 +13,7 @@ every subject, writes results/twin_subjects/summary.{md,json,png}:
     identical inputs (offline replay), i.e. the pure jitter-filter comparison
 
 The twin's arm response is the one fitted from the Gazebo logs, and on S001
-the twin reproduced the Gazebo results (see docs/NEXT_STEPS.md). Still a
+the twin matched Gazebo on S001 and S002 (see docs/DATA_PROVENANCE.md). Still a
 simulation of a simulation: say so when you cite these numbers.
 """
 import argparse
@@ -114,9 +114,12 @@ def main():
          f'{len(subs)} PhysioNet EEGMMIDB subjects ({", ".join(subs)}), {args.task}-movement task, '
          'held-out runs, real decoder output (no synthetic jitter). Each subject has its own decoder, '
          'Butterworth reducer (Phase 5 training) and learned mitigator (trained on that subject\'s '
-         'twin training logs). Metrics on the arm\'s joint velocity. **Twin, not Gazebo**: the twin '
-         'reproduced the v3 Gazebo results on S001 (NRMSE within 0.01, correct-direction within 1 point, '
-         'same ranking), but every subject here is simulated offline.', '',
+         'twin training logs). Metrics on the arm\'s joint velocity. **Twin, not Gazebo**: '
+         'the twin was checked against Gazebo on the executed task for S001 and S002, with each '
+         'simulator training its own mitigator on the same code (cd2cf10). Correct direction, direction '
+         'precision and false starts matched closely (within 1.5 points, 0.04 and 1 per min); learned '
+         'latency differed most (up to 0.46 s), and jerk and SPARC read lower in the twin. The imagined '
+         'task was not checked in Gazebo. Every subject here is simulated offline.', '',
          '**Primary metrics** (fixed in advance): correct-direction %, direction precision (share of '
          'cue-time movement that goes the cued way) and latency. Neither of the first two can be '
          'improved by keeping the arm still. Both mitigators are tuned under the same limits: keep '
