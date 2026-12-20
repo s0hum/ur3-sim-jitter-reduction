@@ -5,8 +5,8 @@ Sweeps the decision filter (EMA alpha x confidence threshold x dwell) on every
 subject's held-out test runs, offline twin with the Gazebo-fitted arm, decision
 filter only (no command stage), real decoder output (no synthetic jitter).
 Per subject x setting it records
-  decision level  filtered decision accuracy (argmax of the filter output vs cue)
-                  and filtered decision switches per minute
+  decision level  filtered decision accuracy, Cohen's kappa and balanced accuracy
+                  (argmax of the filter output vs cue) and filtered switches per minute
   arm level       jitter_core.evaluate on the twin joint velocity (same metrics
                   as evaluate_sim: correct dir %, direction precision, false
                   starts/min, SPARC, LDLJ, latency, ...)
@@ -106,6 +106,7 @@ def run_subject(job):
     from bci_pipeline.evaluate_sim import session_metrics
     from bci_pipeline.fold_decoders import decode_run
     from bci_pipeline.jitter_core import DecisionFilter
+    from sklearn.metrics import balanced_accuracy_score, cohen_kappa_score
     md = REPO / 'models' / ('' if task == 'executed' else 'imagined')
     s3 = f'S{subj:03d}'
     cfg = joblib.load(md / f'csp_lda_{s3}.joblib')['config']
@@ -126,6 +127,8 @@ def run_subject(job):
             minutes = len(fc) / DEC_HZ / 60.0
             per_run.append(dict({k: float(meas[k]) for k in METRICS},
                                 filt_acc=float(np.mean(fc == tr)),
+                                filt_kappa=float(cohen_kappa_score(tr, fc)),
+                                filt_bal_acc=float(balanced_accuracy_score(tr, fc)),
                                 raw_acc=float(np.mean(np.argmax(probs, 1)[:len(fc)] == tr)),
                                 filt_switch_per_min=float(np.sum(fc[1:] != fc[:-1]) / minutes)))
         row = {k: float(np.nanmean([x[k] for x in per_run])) for k in per_run[0]}
@@ -223,8 +226,8 @@ def main():
     if not rows:
         raise SystemExit('no subject finished. If the error is "No module named bci_pipeline", run first:\n'
                          '  source /opt/ros/lyrical/setup.bash && source ~/ur3-sim-jitter-reduction/install/setup.bash')
-    keys = ['subject', 'setting', 'alpha', 'threshold', 'dwell_k', 'raw_acc', 'filt_acc',
-            'filt_switch_per_min'] + METRICS
+    keys = ['subject', 'setting', 'alpha', 'threshold', 'dwell_k', 'raw_acc', 'filt_acc', 'filt_kappa',
+            'filt_bal_acc', 'filt_switch_per_min'] + METRICS
     with open(out_dir / 'sweep.csv', 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=keys)
         w.writeheader()
