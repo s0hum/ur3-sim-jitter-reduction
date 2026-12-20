@@ -31,6 +31,12 @@ from pathlib import Path
 
 import numpy as np
 
+try:
+    import bci_pipeline  # noqa: F401  (installed by colcon; needs the ROS workspace sourced)
+except ModuleNotFoundError:
+    raise SystemExit('bci_pipeline not found. Run first:\n'
+                     '  source /opt/ros/lyrical/setup.bash && source ~/ur3-sim-jitter-reduction/install/setup.bash')
+
 REPO = Path.home() / 'ur3-sim-jitter-reduction'
 ALPHAS = (0.2, 0.5, 1.0)          # 1.0 = no smoothing
 THRESHOLDS = (0.0, 0.3, 0.5)      # 0 = no confidence gate
@@ -214,6 +220,9 @@ def main():
                 failed.append(s)
                 print(f'  [{i}/{len(subs)}] S{s:03d} FAILED: {e!r}', flush=True)
 
+    if not rows:
+        raise SystemExit('no subject finished. If the error is "No module named bci_pipeline", run first:\n'
+                         '  source /opt/ros/lyrical/setup.bash && source ~/ur3-sim-jitter-reduction/install/setup.bash')
     keys = ['subject', 'setting', 'alpha', 'threshold', 'dwell_k', 'raw_acc', 'filt_acc',
             'filt_switch_per_min'] + METRICS
     with open(out_dir / 'sweep.csv', 'w', newline='') as fh:
