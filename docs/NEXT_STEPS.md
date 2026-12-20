@@ -1,5 +1,7 @@
 # Roadmap
 
+> **2026-12-20: data collection complete.** Every dataset, the code version that made it, and its status is in [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md). Twin checked against Gazebo on S001 and S002 (executed task). All 106 subjects, executed and imagined: closed-loop raw / reduced / learned, RQ2 ablation (decision only, command only), R02 sustained-rest test, RQ3 decision-filter sweep, 5-class vs 3-class confound check, per-stage latency, PSD figure. Open decision: keep the 5-class decoders (report the cross-task confusion as a limitation) or switch to per-task decoders; see "Open items" at the end.
+>
 > **2026-12-18: pipeline v3, no synthetic jitter.** Training and evaluation now use only real PhysioNet EEGMMIDB decoder output. The jitter injector, the scripted fake decoder and every "jittered" condition are removed. Trained files and sim sessions from before v3 are refused or skipped. **All S001 numbers below marked (pre-v3) were measured with injected jitter and are superseded**: re-run S001 in Gazebo under v3 (`./scripts/run_phase6.sh`). Plan: `docs/RESEARCH_PLAN_v3.md`.
 
 Build order: arm moves → fake decoder drives it → real EEG replay → measure filter on vs. off → (optional) live EEG.
@@ -8,13 +10,13 @@ Build order: arm moves → fake decoder drives it → real EEG replay → measur
 - [x] Velocity control working (`config/fwd_vel.yaml`)
 - [x] `fake_decoder` → `command_mapper` moves the arm (fake decoder removed in v3: real EEG only)
 - [x] `jitter_filter` with none / ema / vote / full modes
-- [ ] **Metrics script**: read a bag and compute
+- [x] **Metrics script** (done via `sim_logger` + `evaluate_sim`): read a bag and compute
   - decision switching rate (label changes per minute)
   - false movement during "rest" periods
   - latency from scripted intent change to arm response
   - jerk (RMS / peak) and SPARC smoothness from `/joint_states`
 - [ ] ~~Sweep over synthetic flicker~~ → replaced by the real-data sweep: filter mode × subject × task, smoothness vs. latency
-- [ ] Add header timestamps to messages (custom msg package) so latency can be measured per stage
+- [x] ~~Add header timestamps to messages~~ per-stage latency measured from logger arrival times instead (`scripts/stage_latency.py` -> `results/latency_gazebo/`)
 - [x] All 14 PhysioNet S001 runs downloaded; 5-class (left / right / fists / feet / rest) CSP+LDA — `train_decoder --task real|imagined|both`, last run of each task held out
 - [x] Mapper: fists/feet drive shoulder lift up/down; soft joint limits from `/joint_states`
 - [x] `eeg_decoder` node: real-time replay of a playlist of runs + causal 8–30 Hz / 60 Hz notch + 2 s sliding window → `/bci/probs`; publishes `/bci/true_label` (stream/preprocess/decode kept in one node for now; split later if latency per stage is needed)
@@ -34,21 +36,21 @@ Build order: arm moves → fake decoder drives it → real EEG replay → measur
 - [x] (pre-v3) **Fair comparison + trial statistics** (`compare_stages` → `results/sim_stats_S001.md`). Re-tuning the Butterworth reducer on the same Gazebo training logs picks the Phase 5 values again (gate 0 s, 0.35 × decision Nyquist), so the comparison was already fair. Over 30 cue trials (paired, 95 % bootstrap CI), learned vs Butterworth is clearly better only on **latency (−1.6 s [−2.3, −0.9], 10 trials where both reached the cue)**; NRMSE (−0.04 [−0.13, +0.04]), correct direction (+3.8 pts [−7, +15]) and jerk overlap zero, and false starts lean worse (+0.27 per trial [−0.05, +0.58]). Both stages clearly beat no mitigation on NRMSE, false starts and jerk; Butterworth clearly *adds* 0.7 s latency
 - [x] (pre-v3) **Where the learned gain comes from** (offline ablation on identical jitter): reading the decoder probabilities is what helps (probs-only: 28 % correct, 0.9 s latency). The command-only learned filter, the true like-for-like rival to Butterworth, is smoother and faster but moves the arm less (11.9 vs 14.8 % correct). So report the learned model as a **decision-stage** mitigation, not a better jitter filter
 - [x] (pre-v3) **Offline twin validated against Gazebo on S001** (arm fitted from Gazebo logs: delay 0, tau 10 ms): NRMSE within 0.01, correct direction within 1 pt, false starts within 1/min, latency within 0.2 s, same ranking; only jerk reads ~25 % lower (no sensor noise). Gazebo's velocity-mode arm tracks commands almost exactly, which is why
-- [ ] **v3: re-run S001 in Gazebo on real decoder output** (`./scripts/run_phase6.sh`), then re-check twin ≈ Gazebo on the v3 sessions
-- [ ] **More subjects (the real bottleneck: one subject, 30 trials).** `./scripts/run_subjects_twin.sh` → S001–S010 through the twin, ~5 min each, no Gazebo → `results/twin_subjects/summary.md` (subject = unit, Wilcoxon + bootstrap CI). Twin sessions go to `runs_twin/`, twin models to `models/twin/`; Gazebo data untouched
-- [ ] Spot-check one more subject in Gazebo to show twin ≈ Gazebo beyond S001: `SUBJECT=2 ./scripts/run_phase6.sh` (after the twin run has trained S002's decoder + reducer), then compare to `results/twin_subjects/S002/`
+- [x] **v3: re-run S001 in Gazebo on real decoder output** (2026-12-20, code `cd2cf10`; the 2026-12-18 run used older code and was moved to `runs/sim_old_code/`). Twin ≈ Gazebo re-checked on the v3 sessions: matched on S001 and S002 when each sim trains its own mitigator; largest gap is learned latency (up to 0.46 s); jerk/SPARC read lower in the twin
+- [x] **More subjects** (done: all 106, executed and imagined, `results/twin_subjects*/`). `./scripts/run_subjects_twin.sh` → S001–S010 through the twin, ~5 min each, no Gazebo → `results/twin_subjects/summary.md` (subject = unit, Wilcoxon + bootstrap CI). Twin sessions go to `runs_twin/`, twin models to `models/twin/`; Gazebo data untouched
+- [x] Spot-check one more subject in Gazebo (S002, 2026-12-20, matched the twin): `SUBJECT=2 ./scripts/run_phase6.sh` (after the twin run has trained S002's decoder + reducer), then compare to `results/twin_subjects/S002/`
 - [ ] Claims this supports (sim only, check against the claim limits): a sim-in-the-loop testbed that logs arm state; Butterworth trades ~0.7 s latency for smoothness; a decision-stage learned model removes that latency penalty. Not supported yet: that the learned model is more *accurate* than Butterworth
 - [ ] Seeds are now repeat indices only (the replay is deterministic). More subjects or runs is what adds information
 - [ ] Watch for: the learned model is trained on the true cue, so it partly *re-decodes* (learns the decoder's cross-task confusions). Report it as a decoder-side mitigation, separately from the pure command filter
 - [ ] NRMSE rewards a still arm (the command-only ablation scores best NRMSE by barely moving). Lead with correct-direction %, false starts/min and latency alongside NRMSE
 - [x] Bag-based metrics on `/joint_states`: done via `sim_logger` + `evaluate_sim` instead of rosbag (bags still work with `record.sh`)
-- [ ] Error-propagation sweep (RQ1), REAL data: one operating point per subject × task (× window length), decoder accuracy / FP-per-min vs. measured motion metrics (no synthetic decoder)
-- [ ] Hold out R02 (eyes-closed baseline) as a test-only sustained-rest run for false activations/min
-- [ ] Check real accuracy on your machine (`setup_eeg.sh` output) and log it; compare real vs imagined
-- [ ] Known confound: left/right and fists/feet come from different runs, so the decoder can partly learn run-to-run drift instead of movement. Check with per-task 3-class models
+- [x] Error-propagation data (RQ1), REAL data, collected (106 subjects x 2 tasks, plus the RQ3 sweep as extra operating points); curve fitting still to do: one operating point per subject × task (× window length), decoder accuracy / FP-per-min vs. measured motion metrics (no synthetic decoder)
+- [x] R02 (eyes-closed baseline) used as a test-only sustained-rest run for false activations/min (`scripts/run_r02_twin.sh` -> `results/twin_r02*/`; caveat: eyes closed, decoder rest training is eyes open)
+- [x] Real accuracy logged for every subject and both tasks (`runs_twin*/index.csv`, decision_acc)
+- [x] Known confound checked with per-task 3-class models (`scripts/confound_check.py` -> `results/confound_check*/`, figure `docs/figures/fig_5class_vs_3class.png`): 3-class beats 5-class within task in every group; the 5-class decoder labels 52 % / 62 % of left/right cues as fists/feet; rest false calls lean to fists/feet in both kinds of run (class bias more than run identity)
 - [x] Repeat the filter comparison on real decoder output with ground truth: `evaluate_sim` (closed loop, measured) once Gazebo sessions exist
-- [ ] Window-length sweep (1.0 / 1.5 / 2.0 s): decoder latency vs. accuracy
-- [ ] More subjects (skip S088, S092, S100); Riemannian / EEGNet only if time allows (EEGNet is first on the cut list)
+- [ ] Window-length sweep (1.0 / 1.5 / 2.0 s): decoder latency vs. accuracy (cut for now; optional)
+- [x] More subjects (106; S088, S092, S100 skipped). Riemannian / EEGNet: cut
 - [ ] Optional: MoveIt Servo for Cartesian demo (note: Servo has its own smoothing, so don't use it for the measurements)
 - [ ] Optional: live EEG via LSL / BrainFlow
 
@@ -60,3 +62,11 @@ Build order: arm moves → fake decoder drives it → real EEG replay → measur
 - Mapper republishes at a fixed 50 Hz no matter how often decisions arrive (4 Hz). That's what turns a jumpy decision stream into a regular command stream.
 - Measurements use the direct velocity controller, not MoveIt Servo, so the only smoothing is ours.
 - Decoder output is the full probability vector, not just a label, so the filter can use confidence.
+
+## Open items (after data collection, 2026-12-20)
+
+- [ ] **Decide with Dr. Chakraborty:** keep the 5-class decoders and report the cross-task confusion as a limitation (no re-collection), or switch to per-task decoders (needs a task-mode switch in the arm design and re-running everything, 10+ hours).
+- [ ] Optional: one imagined-task subject in Gazebo (needs the Gazebo scripts to take `models/imagined/` without overwriting the executed models; about 1.5 h). Until then: "imagined task checked in the twin only".
+- [ ] Optional: per-task 3-class decoders as extra RQ1 operating points.
+- [ ] Analysis and write-up: RQ1 curve fit and knee bootstrap, RQ2 tables (`results/twin_rq2*/`), RQ3 candidates (`results/twin_rq3*/`), limitations (twin vs Gazebo, eyes-closed R02, 5-class confound, imagined reducer fallbacks in about 39 subjects).
+- [ ] Before every new run: commit first and check `git status --short` is empty (untracked files also tag sessions `+dirty`).

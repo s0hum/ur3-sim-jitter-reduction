@@ -69,13 +69,13 @@ Conditions: raw / decision filter only / command reducer only / both / learned (
 
 | Phase | Content | Status |
 |---|---|---|
-| 1 | Data inventory, noise taxonomy (PSDs, 60 Hz line, EOG/EMG), rest windows | partly done; finish the PSD figure for a subject sample |
-| 2 | Preprocessing (8–30 Hz, 60 Hz notch, 2 s windows, 0.25 s hop), CSP+LDA; Riemannian if time | CSP+LDA done; Riemannian is the first optional item |
+| 1 | Data inventory, noise taxonomy (PSDs, 60 Hz line, EOG/EMG), rest windows | done 2026-12-20 (`results/psd/`, S001–S010) |
+| 2 | Preprocessing (8–30 Hz, 60 Hz notch, 2 s windows, 0.25 s hop), CSP+LDA; Riemannian if time | done (5-class CSP+LDA, 106 subjects x 2 tasks); Riemannian cut; 5-class vs 3-class checked (§5.2) |
 | 3 | ROS 2 + Gazebo, UR3, velocity control, soft limits with hysteresis | done |
-| 4 | Real decoder → arm, closed loop, every stage + `/joint_states` logged; latency measured once | done for S001; **re-run under v3** (no injection) |
-| 5 | Mitigation stages trained on real out-of-fold decoder output (Butterworth reducer, learned model) | code converted to v3; **retrain** |
-| 6 | Experiments: RQ1 across subjects (offline twin, spot-checked in Gazebo), RQ2 ablation, RQ3 | next |
-| 7 | Technical report → poster → paper; public repo release | after Phase 6 |
+| 4 | Real decoder → arm, closed loop, every stage + `/joint_states` logged; latency measured once | done under v3 (Gazebo S001 + S002, 2026-12-20); per-stage latency in `results/latency_gazebo/` |
+| 5 | Mitigation stages trained on real out-of-fold decoder output (Butterworth reducer, learned model) | done under v3 for every subject and task |
+| 6 | Experiments: RQ1 across subjects (offline twin, spot-checked in Gazebo), RQ2 ablation, RQ3 | data collected 2026-12-20; analysis next |
+| 7 | Technical report → poster → paper; public repo release | next |
 
 **Order of work from here:**
 1. S001 in Gazebo under v3: retrain the decoder and reducer, collect raw/reduced/learned sessions, evaluate. This replaces every pre-v3 S001 number.
@@ -83,6 +83,10 @@ Conditions: raw / decision filter only / command reducer only / both / learned (
 3. Run S001–S010 through the twin, executed task, then imagined. Spot-check one more subject in Gazebo.
 4. Scale to all 106 subjects for RQ1 (the twin takes about 5 minutes per subject).
 5. RQ3 search, statistics, write-up.
+
+**Status 2026-12-20.** Steps 1 to 4 and the data for step 5 are done. Full record of every dataset: [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md).
+
+**§5.2 result (5-class vs per-task 3-class).** Per-task 3-class decoders beat the 5-class decoders within task in every group (balanced accuracy, executed / imagined: left/right 0.38 vs 0.61 and 0.23 vs 0.48; fists/feet 0.56 vs 0.66 and 0.41 vs 0.49; n = 106, paired Wilcoxon p < 1e-11). Most 5-class errors on left/right are cross-task (52 % / 62 % of cue windows called fists/feet). Rest false calls lean to fists/feet in both kinds of run, which looks more like class bias than run identity. All collected data uses the 5-class decoders; whether to keep them is open (see `NEXT_STEPS.md`). Figure: `docs/figures/fig_5class_vs_3class.png`.
 
 ## 7. Statistics
 

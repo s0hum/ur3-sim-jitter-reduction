@@ -91,6 +91,7 @@ Code: every script below was committed before its full run. Session tags marked 
 | R02 summaries | `results/twin_r02/`, `results/twin_r02_imagined/` | 11:54, 11:59 | committed in `be08b8b` | False starts per minute during sustained rest. Caveat: eyes closed, decoder rest training data is eyes open. |
 | RQ3 sweep | `results/twin_rq3/`, `results/twin_rq3_imagined/` (`sweep.csv`, `pairs.json`, `provenance.json`) | about 12:05 | see `provenance.json` (code `0bb140e`) | 27 decision-filter settings x 106 subjects, in memory (no session folders). Each subject's trained setting reproduces the RQ2 decision sessions exactly (max deviation 0). H3 candidate pairs: 16 executed, 6 imagined (Bonferroni over 351 pairs). |
 | Confound check | `results/confound_check/`, `results/confound_check_imagined/` | about 12:14 | code `d8ad860` | 5-class decoders (unchanged) vs new per-task 3-class decoders on the test runs, window level. |
+| Limitation figure | `results/confound_check/fig_5class_vs_3class.{png,svg,pdf}`, copy in `docs/figures/` | about 12:24 | made by `scripts/make_confound_figure.py` from the confound summaries | 5-class vs 3-class accuracy (panel A) and cross-task calls (panel B), 106 subjects, 95 % bootstrap CI. |
 | Per-stage latency | `results/latency_gazebo/` | about 12:15 | code `d8ad860` | From the current Gazebo S001 re-run and S002 test sessions. |
 | PSD figure | `results/psd/` (`fig1_psd.png`) | about 12:15 | code `d8ad860` | Raw EEG spectra, S001 to S010, R01 / R02 / R03. |
 

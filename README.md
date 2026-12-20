@@ -101,6 +101,55 @@ All values below are the code defaults or the trained values in `models/jitter_r
 <p align="center"><img src="results/figures/fig3_decoder_vs_motion.png" alt="Decoder quality vs arm motion" width="95%"></p>
 <p align="center"><img src="results/figures/fig4_by_decoder_quality.png" alt="Cost of mitigation by decoder quality" width="85%"></p>
 
+### Data collection status (2026-12-20)
+
+Data collection is complete. Every dataset, the commit that made it and its status: [`docs/DATA_PROVENANCE.md`](docs/DATA_PROVENANCE.md).
+
+| What | Script | Results |
+|---|---|---|
+| Closed loop, 106 subjects x executed / imagined (raw, Butterworth, learned) | `run_subjects_twin.sh` | `results/twin_subjects*/` |
+| Gazebo check of the twin (S001, S002) | `run_phase6.sh` | `results/sim_mitigation_S00*.md`, `results/sim_stats_S00*.md` |
+| RQ2 ablation: decision filter only, command stage only | `run_rq2_twin.sh` | `results/twin_rq2*/` |
+| R02 sustained rest (false activations) | `run_r02_twin.sh` | `results/twin_r02*/` |
+| RQ3 decision-filter sweep (27 settings) | `rq3_sweep.py` | `results/twin_rq3*/` |
+| 5-class vs per-task 3-class decoders | `confound_check.py`, `make_confound_figure.py` | `results/confound_check*/` |
+| Per-stage latency (Gazebo) | `stage_latency.py` | `results/latency_gazebo/` |
+| Raw EEG spectra (Phase 1) | `psd_figure.py` | `results/psd/` |
+
+The python scripts need the workspace sourced first: `source /opt/ros/lyrical/setup.bash && source install/setup.bash`.
+
+**Gazebo, S001 (v3, measured joint velocity, held-out runs 11 + 13):**
+
+| condition | correct dir % ↑ | dir precision ↑ | false starts/min ↓ | latency s ↓ | NRMSE ↓ | SPARC ↑ |
+|---|---|---|---|---|---|---|
+| raw decoder output | 16.6 | 0.41 | 12.1 | 2.39 | 0.847 | −2.76 |
+| Butterworth + decision filter | 15.2 | 0.42 | 8.9 | 2.65 | 0.806 | −2.73 |
+| learned mitigator | 24.5 | 0.54 | 8.4 | 1.39 | 0.777 | −2.06 |
+
+**RQ2, executed task, mean of 106 subjects (offline twin):**
+
+| condition | correct dir % | dir precision | latency s | false starts/min | SPARC |
+|---|---|---|---|---|---|
+| raw decoder output | 23.1 | 0.42 | 1.47 | 8.8 | −2.80 |
+| decision filter only | 21.3 | 0.43 | 1.54 | 7.8 | −2.72 |
+| command stage only | 20.3 | 0.43 | 1.69 | 12.1 | −2.35 |
+| both stages | 19.0 | 0.43 | 1.75 | 9.8 | −2.27 |
+| learned mitigator | 18.2 | 0.44 | 1.49 | 7.7 | −2.21 |
+
+Imagined task and paired statistics: `results/twin_rq2_imagined/summary.md`, `results/twin_rq2/summary.md`.
+
+**R02 sustained rest (false starts/min, mean of 106):** executed decoders raw 5.3, decision filter 4.1, command stage 5.2, both 4.1, learned 3.8; imagined decoders 6.0, 2.9, 5.7, 3.3, 3.5. R02 is eyes closed; the decoders' rest training data is eyes open.
+
+**RQ3:** 16 (executed) and 6 (imagined) pairs of decision-filter settings with indistinguishable decision accuracy but different false starts/min or SPARC (Bonferroni over 351 pairs). `results/twin_rq3*/summary.md`.
+
+**Latency (Gazebo):** about 2 s from cue to first correct decision (mostly the 2 s EEG window); the Butterworth command stage adds about 0.3 s; mapper and arm add about 0.
+
+**Limitation: 5-class decoder.** Per-task 3-class decoders beat the 5-class decoders used here, and most 5-class errors on left/right cues are calls of fists/feet:
+
+<p align="center"><img src="docs/figures/fig_5class_vs_3class.png" alt="5-class vs per-task 3-class decoders" width="95%"></p>
+
+<sub>Mean of 106 subjects per bar, 95 % bootstrap CI. A 3-class decoder cannot confuse the two tasks by construction, so panel A partly reflects the extra task decision the 5-class decoder must make. PDF and SVG versions in `docs/figures/`.</sub>
+
 ### Held-out results (S001, v3: real decoder output only)
 
 | Condition | NRMSE ↓ | RMS jerk ↓ | SPARC ↑ | LDLJ ↑ | correct dir % ↑ | Reversals /min ↓ | False starts /min ↓ | Latency (s) ↓ |
@@ -151,7 +200,7 @@ sim_logger records all of it + /joint_states → runs/sim/<session>/
 | `jitter_mitigator` | Runs the trained model live in place of `jitter_reducer` |
 | `evaluate_sim` | (A) closed-loop sessions scored on **measured** joint velocity and on commanded velocity; (B) offline replay of the logged raw test sessions through each stage (Butterworth only, learned probs-only / command-only / both) |
 | `compare_stages` | Re-tunes the Butterworth stage on the same logs, replays every stage on identical logged decoder output, and gives paired 95 % bootstrap CIs over cue trials |
-| `sim_twin` | Offline stand-in that writes the same log format. With the arm response fitted from Gazebo (`--arm-delay 0 --arm-tau 0.01`) it reproduced the pre-v3 Gazebo S001 results (re-check under v3); used by `run_subjects_twin.sh` for more subjects. Never mixed with Gazebo sessions; its reports are labelled |
+| `sim_twin` | Offline stand-in that writes the same log format. With the arm response fitted from Gazebo (`--arm-delay 0 --arm-tau 0.01`) it matched the v3 Gazebo runs on S001 and S002 (executed task, each sim training its own mitigator; largest gap learned latency, up to 0.46 s; jerk and SPARC read lower in the twin). Used by `run_subjects_twin.sh` for more subjects. Also runs the RQ2 ablation conditions `decision` and `command`. Never mixed with Gazebo sessions; its reports are labelled |
 | `summarize_subjects` | Across-subject table, paired differences (subject = unit), Wilcoxon + bootstrap CI → `results/twin_subjects/summary.md` |
 
 **Old sessions.** Pre-v3 sessions (injected jitter) are skipped by training and evaluation; move `runs/sim/*_jittered_*` out of `runs/sim/` to silence the notice.
@@ -206,8 +255,11 @@ models/                          trained decoder (.joblib, git-ignored) + reduce
 docs/figures/                    Figure 1 (PNG, SVG, editable PPTX) + generator script
 docs/TROUBLESHOOTING.md          every error hit during setup and the fix
 docs/ROS2_CHEATSHEET.md          commands used most often
-docs/NEXT_STEPS.md               roadmap
+docs/NEXT_STEPS.md               roadmap and open items
 docs/RESEARCH_PLAN_v3.md         research plan (real EEGMMIDB jitter only)
+docs/DATA_PROVENANCE.md          which data came from which run and code version
+docs/figures/                    also fig_5class_vs_3class (limitation figure)
+runs_twin*/                      offline twin sessions (twin_rq2*, twin_r02* for RQ2 / R02; git-ignored)
 data/  bags/                     downloaded EDFs and recorded bags (git-ignored)
 ```
 
