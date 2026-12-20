@@ -5,6 +5,11 @@ log/
 
 # recorded runs
 bags/
+# sim session logs (large); runs/index.csv and the *_log files are kept
+runs/sim/
+runs/logs/
+runs_twin/
+runs_smoke/
 
 # Python
 __pycache__/
@@ -16,6 +21,7 @@ data/
 # trained models: keep the reducer parameters (small, cited by Figure 1), ignore decoders
 models/*
 !models/jitter_reducer_*.json
+!models/jitter_mitigator_*.json
 
 # OS / editor
 .DS_Store

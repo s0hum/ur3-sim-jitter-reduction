@@ -1,0 +1,41 @@
+{
+  "source": "gazebo",
+  "subject": 1,
+  "run": 13,
+  "seed": 0,
+  "injection_seed": 13,
+  "condition": "reduced",
+  "split": "test",
+  "decoder_model": "/home/sohum/ur3-sim-jitter-reduction/models/csp_lda_S001.joblib",
+  "reducer_params": "/home/sohum/ur3-sim-jitter-reduction/models/jitter_reducer_S001.json",
+  "mitigator_params": "",
+  "injection": {
+    "sigma": 0.03,
+    "tremor_amp": 0.05,
+    "tremor_hz": 5.0,
+    "spurious_per_min": 6.0,
+    "spurious_s": 0.25,
+    "drop_prob": 0.05,
+    "seed": 13,
+    "speed": 0.3
+  },
+  "rates": {
+    "decision_hz": 4.0,
+    "cmd_hz": 50.0
+  },
+  "git_commit": "3e98bcb+dirty",
+  "notes": "",
+  "n_messages": {
+    "probs": 497,
+    "true_label": 497,
+    "cmd_clean": 6575,
+    "cmd_jittered": 6575,
+    "cmd_ctrl": 6575,
+    "js": 64741
+  },
+  "duration_s": 131.32888715099944,
+  "rtf": 0.9853767907897517,
+  "decision_acc": 0.3561368209255533,
+  "host": "sohum-ubuntu",
+  "saved": "2026-12-18T18:15:58"
+}

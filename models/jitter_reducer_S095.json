@@ -1,0 +1,297 @@
+{
+  "jitter_source": "real_decoder_output",
+  "synthetic_jitter": false,
+  "dataset": "PhysioNet EEGMMIDB v1.0.0",
+  "subject": 95,
+  "decoder_model": "csp_lda_S095.joblib",
+  "classes": [
+    "left",
+    "right",
+    "fists",
+    "feet",
+    "rest"
+  ],
+  "trained_on": {
+    "dataset": "PhysioNet EEGMMIDB v1.0.0",
+    "train_runs": [
+      3,
+      5,
+      7,
+      9,
+      1
+    ],
+    "validation": "blocked out-of-fold decoder output on train runs (4 blocks/run, guard gap)",
+    "test_runs": [
+      11,
+      13
+    ],
+    "task": "real"
+  },
+  "rates": {
+    "eeg_hz": 160.0,
+    "decision_hz": 4.0,
+    "cmd_hz": 50.0,
+    "eeg_nyquist": 80.0,
+    "decision_nyquist": 2.0,
+    "cmd_nyquist": 25.0
+  },
+  "decision_filter": {
+    "mode": "full",
+    "alpha": 0.3,
+    "vote_n": 5,
+    "threshold": 0.3,
+    "dwell_k": 1
+  },
+  "reducer": {
+    "gate_s": 0.0,
+    "cutoff_frac": 0.35,
+    "order": 2,
+    "deadband": 0.5,
+    "speed": 0.3,
+    "cutoff_hz": 0.7,
+    "wn": 0.027999999999999997,
+    "note": "cutoff_frac is a fraction of the decision Nyquist; wn is cutoff_hz / command Nyquist"
+  },
+  "objective": {
+    "w_jerk": 0.15,
+    "w_flicker": 0.15,
+    "min_correct": 0.8,
+    "min_move": 0.8,
+    "blocks": 4,
+    "validation_metrics": {
+      "tracking_nrmse": 0.9594772895722462,
+      "rms_jerk": 1.3836845011494616,
+      "sparc": -2.276445527152495,
+      "ldlj": -7.471807059721863,
+      "correct_pct": 27.227642276422763,
+      "wrong_pct": 32.552845528455286,
+      "cue_moving_pct": 59.78048780487804,
+      "dir_precision": 0.4370328916606202,
+      "rest_moving_pct": 62.18825351749065,
+      "false_starts_per_min": 11.620498257389958,
+      "direction_switches_per_min": 25.745311475409835,
+      "reversals_per_min": 8.754885245901638,
+      "latency_s": 1.15,
+      "cues_reached_pct": 44.0,
+      "cost": 0.5769108569166883
+    }
+  },
+  "heldout_eval": {
+    "raw decoder (no reduction)": {
+      "tracking_nrmse": {
+        "mean": 1.1725969807787746,
+        "sd": 0.0075047097547150665
+      },
+      "rms_jerk": {
+        "mean": 187.63845110272405,
+        "sd": 9.11618788743678
+      },
+      "sparc": {
+        "mean": -2.51389896736066,
+        "sd": 0.07914063660317261
+      },
+      "ldlj": {
+        "mean": -17.893475864931357,
+        "sd": 0.056677663476175866
+      },
+      "correct_pct": {
+        "mean": 39.642276422764226,
+        "sd": 13.105691056910569
+      },
+      "wrong_pct": {
+        "mean": 54.861788617886184,
+        "sd": 9.268292682926834
+      },
+      "cue_moving_pct": {
+        "mean": 94.5040650406504,
+        "sd": 3.8373983739837456
+      },
+      "dir_precision": {
+        "mean": 0.41452929410246486,
+        "sd": 0.12184636727319656
+      },
+      "rest_moving_pct": {
+        "mean": 78.74015748031496,
+        "sd": 10.236220472440941
+      },
+      "false_starts_per_min": {
+        "mean": 7.086614173228346,
+        "sd": 2.3622047244094486
+      },
+      "direction_switches_per_min": {
+        "mean": 36.96,
+        "sd": 5.76
+      },
+      "reversals_per_min": {
+        "mean": 27.119999999999997,
+        "sd": 2.6400000000000006
+      },
+      "latency_s": {
+        "mean": 0.1,
+        "sd": 0.1
+      }
+    },
+    "decision filter only": {
+      "tracking_nrmse": {
+        "mean": 1.1599285205928598,
+        "sd": 0.002413941850976098
+      },
+      "rms_jerk": {
+        "mean": 126.30107556278095,
+        "sd": 8.553733258513617
+      },
+      "sparc": {
+        "mean": -2.4683841740740817,
+        "sd": 0.047020493550246956
+      },
+      "ldlj": {
+        "mean": -17.738169199319607,
+        "sd": 0.07465779300441078
+      },
+      "correct_pct": {
+        "mean": 39.30081300813008,
+        "sd": 14.520325203252032
+      },
+      "wrong_pct": {
+        "mean": 53.983739837398375,
+        "sd": 8.195121951219512
+      },
+      "cue_moving_pct": {
+        "mean": 93.28455284552845,
+        "sd": 6.325203252032516
+      },
+      "dir_precision": {
+        "mean": 0.41264314516079803,
+        "sd": 0.12767680260283243
+      },
+      "rest_moving_pct": {
+        "mean": 76.61417322834646,
+        "sd": 11.574803149606304
+      },
+      "false_starts_per_min": {
+        "mean": 5.669291338582677,
+        "sd": 1.889763779527559
+      },
+      "direction_switches_per_min": {
+        "mean": 20.4,
+        "sd": 5.039999999999999
+      },
+      "reversals_per_min": {
+        "mean": 12.0,
+        "sd": 0.47999999999999954
+      },
+      "latency_s": {
+        "mean": 0.43,
+        "sd": 0.43
+      }
+    },
+    "command reducer only": {
+      "tracking_nrmse": {
+        "mean": 1.1134961321066006,
+        "sd": 0.008278871962249967
+      },
+      "rms_jerk": {
+        "mean": 1.9875297349945877,
+        "sd": 0.09709946322007446
+      },
+      "sparc": {
+        "mean": -2.4471498782288355,
+        "sd": 0.07892004531915608
+      },
+      "ldlj": {
+        "mean": -9.6148737832129,
+        "sd": 0.33231332082361664
+      },
+      "correct_pct": {
+        "mean": 35.36585365853659,
+        "sd": 11.43089430894309
+      },
+      "wrong_pct": {
+        "mean": 49.642276422764226,
+        "sd": 10.162601626016261
+      },
+      "cue_moving_pct": {
+        "mean": 85.0081300813008,
+        "sd": 1.268292682926834
+      },
+      "dir_precision": {
+        "mean": 0.4141150337225855,
+        "sd": 0.12828979100413893
+      },
+      "rest_moving_pct": {
+        "mean": 72.34645669291339,
+        "sd": 7.3385826771653555
+      },
+      "false_starts_per_min": {
+        "mean": 14.173228346456693,
+        "sd": 3.7795275590551185
+      },
+      "direction_switches_per_min": {
+        "mean": 37.44,
+        "sd": 1.9200000000000017
+      },
+      "reversals_per_min": {
+        "mean": 16.08,
+        "sd": 0.7199999999999989
+      },
+      "latency_s": {
+        "mean": 0.26,
+        "sd": 0.26
+      }
+    },
+    "reduced (both stages)": {
+      "tracking_nrmse": {
+        "mean": 1.1271744701243849,
+        "sd": 0.0007851554893231194
+      },
+      "rms_jerk": {
+        "mean": 1.3538519907730884,
+        "sd": 0.10855520455703638
+      },
+      "sparc": {
+        "mean": -2.3687959320473135,
+        "sd": 0.09139060775948704
+      },
+      "ldlj": {
+        "mean": -2.866970948447044,
+        "sd": 6.182083656998387
+      },
+      "correct_pct": {
+        "mean": 37.15447154471545,
+        "sd": 14.292682926829272
+      },
+      "wrong_pct": {
+        "mean": 51.2520325203252,
+        "sd": 8.780487804878046
+      },
+      "cue_moving_pct": {
+        "mean": 88.40650406504065,
+        "sd": 5.512195121951223
+      },
+      "dir_precision": {
+        "mean": 0.4117891813529612,
+        "sd": 0.13599475216504436
+      },
+      "rest_moving_pct": {
+        "mean": 75.41732283464566,
+        "sd": 8.047244094488185
+      },
+      "false_starts_per_min": {
+        "mean": 8.503937007874015,
+        "sd": 3.779527559055118
+      },
+      "direction_switches_per_min": {
+        "mean": 24.24,
+        "sd": 0.23999999999999844
+      },
+      "reversals_per_min": {
+        "mean": 11.04,
+        "sd": 0.4800000000000004
+      },
+      "latency_s": {
+        "mean": 0.59,
+        "sd": 0.59
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "source": "gazebo",
+  "subject": 1,
+  "run": 1,
+  "seed": 0,
+  "injection_seed": 1,
+  "condition": "jittered",
+  "split": "train",
+  "decoder_model": "/home/sohum/ur3-sim-jitter-reduction/models/folds/S001_folds.json",
+  "reducer_params": "",
+  "mitigator_params": "",
+  "injection": {
+    "sigma": 0.03,
+    "tremor_amp": 0.05,
+    "tremor_hz": 5.0,
+    "spurious_per_min": 6.0,
+    "spurious_s": 0.25,
+    "drop_prob": 0.05,
+    "seed": 1,
+    "speed": 0.3
+  },
+  "rates": {
+    "decision_hz": 4.0,
+    "cmd_hz": 50.0
+  },
+  "git_commit": "3e98bcb+dirty",
+  "notes": "",
+  "n_messages": {
+    "probs": 244,
+    "true_label": 244,
+    "cmd_clean": 3376,
+    "cmd_jittered": 0,
+    "cmd_ctrl": 3363,
+    "js": 31773
+  },
+  "duration_s": 67.23972021000009,
+  "rtf": 0.9424487668196522,
+  "decision_acc": 0.5901639344262295,
+  "host": "sohum-ubuntu",
+  "saved": "2026-12-18T17:48:36"
+}

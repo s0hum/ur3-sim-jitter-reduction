@@ -1,0 +1,38 @@
+{
+  "source": "twin",
+  "pipeline_version": 3,
+  "twin_arm": {
+    "delay_s": 0.0,
+    "tau_s": 0.01,
+    "vel_noise": 0.0
+  },
+  "subject": 108,
+  "run": 14,
+  "seed": 0,
+  "jitter_source": "real_decoder_output",
+  "synthetic_jitter": false,
+  "condition": "reduced",
+  "split": "test",
+  "decoder_model": "/home/sohum/ur3-sim-jitter-reduction/models/imagined/csp_lda_S108.joblib",
+  "reducer_params": "/home/sohum/ur3-sim-jitter-reduction/models/imagined/jitter_reducer_S108.json",
+  "mitigator_params": "",
+  "rates": {
+    "cmd_hz": 50.0,
+    "decision_hz": 4.0
+  },
+  "speed": 0.3,
+  "git_commit": "3e98bcb+dirty",
+  "notes": "",
+  "n_messages": {
+    "probs": 492,
+    "true_label": 492,
+    "cmd_clean": 6299,
+    "cmd_ctrl": 6299,
+    "js": 6299
+  },
+  "duration_s": 125.96000000000001,
+  "rtf": 1.0000000000000002,
+  "decision_acc": 0.3434959349593496,
+  "host": "sohum-ubuntu",
+  "saved": "2026-12-19T23:11:42"
+}
