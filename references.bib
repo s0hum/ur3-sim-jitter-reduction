@@ -1,0 +1,181 @@
+% references.bib: EEG BCI -> simulated UR3 jitter project
+% Keys match docs/REFERENCES.md. Entries marked TODO are incomplete.
+
+% ---------- Dataset ----------
+@article{schalk2004bci2000,
+  author  = {Schalk, Gerwin and McFarland, Dennis J. and Hinterberger, Thilo and Birbaumer, Niels and Wolpaw, Jonathan R.},
+  title   = {{BCI2000}: A General-Purpose Brain-Computer Interface ({BCI}) System},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2004},
+  volume  = {51},
+  number  = {6},
+  pages   = {1034--1043},
+  doi     = {10.1109/TBME.2004.827072}
+}
+
+@article{goldberger2000physionet,
+  author  = {Goldberger, Ary L. and Amaral, Luis A. N. and Glass, Leon and Hausdorff, Jeffrey M. and Ivanov, Plamen Ch. and Mark, Roger G. and Mietus, Joseph E. and Moody, George B. and Peng, Chung-Kang and Stanley, H. Eugene},
+  title   = {{PhysioBank}, {PhysioToolkit}, and {PhysioNet}: Components of a New Research Resource for Complex Physiologic Signals},
+  journal = {Circulation},
+  year    = {2000},
+  volume  = {101},
+  number  = {23},
+  pages   = {e215--e220},
+  doi     = {10.1161/01.CIR.101.23.e215}
+}
+
+@misc{eegmmidb,
+  author       = {Schalk, Gerwin and McFarland, Dennis J. and Hinterberger, Thilo and Birbaumer, Niels and Wolpaw, Jonathan R.},
+  title        = {{EEG} Motor Movement/Imagery Dataset (version 1.0.0)},
+  howpublished = {PhysioNet},
+  year         = {2009},
+  doi          = {10.13026/C28G6P},
+  url          = {https://physionet.org/content/eegmmidb/1.0.0/}
+}
+
+% ---------- Motion / smoothness metrics ----------
+@article{balasubramanian2012sparc,
+  author  = {Balasubramanian, Sivakumar and Melendez-Calderon, Alejandro and Burdet, Etienne},
+  title   = {A Robust and Sensitive Metric for Quantifying Movement Smoothness},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2012},
+  volume  = {59},
+  number  = {8},
+  pages   = {2126--2136},
+  doi     = {10.1109/TBME.2011.2179545}
+}
+
+@article{balasubramanian2015smoothness,
+  author  = {Balasubramanian, Sivakumar and Melendez-Calderon, Alejandro and Roby-Brami, Agnes and Burdet, Etienne},
+  title   = {On the Analysis of Movement Smoothness},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2015},
+  volume  = {12},
+  pages   = {112},
+  doi     = {10.1186/s12984-015-0090-9}
+}
+
+@article{hogan2009sensitivity,
+  author  = {Hogan, Neville and Sternad, Dagmar},
+  title   = {Sensitivity of Smoothness Measures to Movement Duration, Amplitude, and Arrests},
+  journal = {Journal of Motor Behavior},
+  year    = {2009},
+  volume  = {41},
+  number  = {6},
+  pages   = {529--534},
+  doi     = {10.3200/35-09-004-RC}
+}
+
+@article{mohamedrefai2021smoothness,
+  author  = {Mohamed Refai, Mohamed Irfan and Saes, Mique and Scheltinga, Bouke L. and van Kordelaar, Joost and Bussmann, Johannes B. J. and Veltink, Peter H. and Buurke, Jaap H. and Meskers, Carel G. M. and van Wegen, Erwin E. H. and Kwakkel, Gert and van Beijnum, Bert-Jan F.},
+  title   = {Smoothness Metrics for Reaching Performance after Stroke. Part 1: Which One to Choose?},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2021},
+  volume  = {18},
+  pages   = {154},
+  doi     = {10.1186/s12984-021-00949-6}
+}
+
+@article{saes2021smoothness,
+  author  = {Saes, Mique and Mohamed Refai, Mohamed Irfan and van Kordelaar, Joost and Scheltinga, Bouke L. and van Beijnum, Bert-Jan F. and Bussmann, Johannes B. J. and Buurke, Jaap H. and Veltink, Peter H. and Meskers, Carel G. M. and van Wegen, Erwin E. H. and Kwakkel, Gert},
+  title   = {Smoothness Metric during Reach-to-Grasp after Stroke: Part 2. Longitudinal Association with Motor Impairment},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2021},
+  volume  = {18},
+  pages   = {144},
+  doi     = {10.1186/s12984-021-00937-w}
+}
+
+% ---------- Decoder / signal processing ----------
+@article{ramoser2000csp,
+  author  = {Ramoser, Herbert and M{\"u}ller-Gerking, Johannes and Pfurtscheller, Gert},
+  title   = {Optimal Spatial Filtering of Single Trial {EEG} during Imagined Hand Movement},
+  journal = {IEEE Transactions on Rehabilitation Engineering},
+  year    = {2000},
+  volume  = {8},
+  number  = {4},
+  pages   = {441--446},
+  doi     = {10.1109/86.895946}
+}
+
+@article{barachant2012riemann,
+  author  = {Barachant, Alexandre and Bonnet, St{\'e}phane and Congedo, Marco and Jutten, Christian},
+  title   = {Multiclass Brain-Computer Interface Classification by {Riemannian} Geometry},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2012},
+  volume  = {59},
+  number  = {4},
+  pages   = {920--928},
+  doi     = {10.1109/TBME.2011.2172210}
+}
+
+@article{gramfort2013mne,
+  author  = {Gramfort, Alexandre and Luessi, Martin and Larson, Eric and Engemann, Denis A. and Strohmeier, Daniel and Brodbeck, Christian and Goj, Roman and Jas, Mainak and Brooks, Teon and Parkkonen, Lauri and H{\"a}m{\"a}l{\"a}inen, Matti},
+  title   = {{MEG} and {EEG} Data Analysis with {MNE-Python}},
+  journal = {Frontiers in Neuroscience},
+  year    = {2013},
+  volume  = {7},
+  pages   = {267},
+  doi     = {10.3389/fnins.2013.00267}
+}
+
+@article{pedregosa2011sklearn,
+  author  = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {Journal of Machine Learning Research},
+  year    = {2011},
+  volume  = {12},
+  pages   = {2825--2830}
+}
+
+% ---------- Related work ----------
+@misc{freer2020mindgrasp,
+  author        = {Freer, Daniel and Yang, Guang-Zhong},
+  title         = {{MIndGrasp}: A New Training and Testing Framework for Motor Imagery Based 3-Dimensional Assistive Robotic Control},
+  year          = {2020},
+  eprint        = {2003.00369},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.HC}
+}
+
+@article{song2022asynchronous,
+  author  = {Song, Minsu and Jeong, Hojun and Kim, Jongbum and Jang, Sung-Ho and Kim, Jonghyun},
+  title   = {An {EEG}-Based Asynchronous {MI-BCI} System to Reduce False Positives with a Small Number of Channels for Neurorehabilitation: A Pilot Study},
+  journal = {Frontiers in Neurorobotics},
+  year    = {2022},
+  volume  = {16},
+  pages   = {971547},
+  doi     = {10.3389/fnbot.2022.971547}
+}
+
+% TODO: kim2020asynchronous (exact paper not yet identified)
+% TODO: shared-control BCI arm paper(s)
+
+% ---------- Software ----------
+@article{macenski2022ros2,
+  author  = {Macenski, Steven and Foote, Tully and Gerkey, Brian and Lalancette, Chris and Woodall, William},
+  title   = {Robot Operating System 2: Design, Architecture, and Uses in the Wild},
+  journal = {Science Robotics},
+  year    = {2022},
+  volume  = {7},
+  number  = {66},
+  pages   = {eabm6074},
+  doi     = {10.1126/scirobotics.abm6074}
+}
+
+@misc{gazebo_harmonic,
+  author       = {{Open Robotics}},
+  title        = {Gazebo Harmonic},
+  howpublished = {\url{https://gazebosim.org}},
+  note         = {Simulator software}
+}
+
+@misc{ur3_ros2,
+  author       = {{Universal Robots}},
+  title        = {Universal Robots {ROS} 2 Description and Driver},
+  howpublished = {\url{https://github.com/UniversalRobots}},
+  note         = {TODO: pin version/commit used}
+}
+
+% ---------- Template (format only, not a content citation) ----------
+% TODO: template_bmc2025: BMC Bioinformatics 2025, doi:10.1186/s12859-025-06232-y (fill in title/authors)
