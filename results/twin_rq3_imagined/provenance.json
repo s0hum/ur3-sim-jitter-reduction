@@ -1,0 +1,26 @@
+{
+ "task": "imagined",
+ "git_commit": "0bb140e+dirty",
+ "created": "2026-12-20T12:05:28",
+ "alphas": [
+  0.2,
+  0.5,
+  1.0
+ ],
+ "thresholds": [
+  0.0,
+  0.3,
+  0.5
+ ],
+ "dwells": [
+  1,
+  3,
+  5
+ ],
+ "arm": {
+  "delay_s": 0.0,
+  "tau_s": 0.01
+ },
+ "failed": [],
+ "check_max_dev_vs_rq2": 0.0
+}
