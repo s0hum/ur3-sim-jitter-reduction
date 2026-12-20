@@ -79,9 +79,29 @@ So the S001 mismatch came from the older code. Note: an aborted attempt that tra
 - Imagined task: the output stage fell back to "hard output, widest cutoff" for about 39 subjects (S005, S006, S009, S011, S014, S017, S020, S030, S040, S044, S046, S048, S052, S053, S055, S059, S060, S065, S070, S073, S074, S076, S077, S079, S080, S083, S084, S086, S089, S090, S093, S096, S097, S099, S102, S104, S105, S109). See `runs_twin_imagined.out`. Report these separately.
 - In Gazebo, decision accuracy can differ slightly between conditions on the same run (S001 R11 old run: 0.37 / 0.38 / 0.40). Use the offline replay (Section B) for like-for-like ablations.
 
+## Data added 2026-12-20 afternoon (all offline twin unless noted)
+
+Code: every script below was committed before its full run. Session tags marked `+dirty` were caused only by untracked result folders or the next script waiting to be committed, not by code changes (the repo's dirty check counts untracked files too).
+
+| data | where | made | tagged | what it is |
+|---|---|---|---|---|
+| RQ2 ablation sessions | `runs_twin_rq2/`, `runs_twin_rq2_imagined/` (4 test sessions x 106 subjects each) | 11:34 (S001 test), 11:40 to 11:46 | `dc919d8` (S001 test), then `dc919d8+dirty` (dirty = the uncommitted R02 scripts) | Decision filter only and command stage only, each subject's trained Phase 5 settings. Raw / both / learned come from `runs_twin*/`. |
+| RQ2 summaries | `results/twin_rq2/`, `results/twin_rq2_imagined/` | 11:43, 11:46 | committed in `fdb199f` | Five conditions side by side, paired stats over 106 subjects. Recomputed raw / both / learned match the earlier reports exactly (max deviation 0). |
+| R02 rest sessions | `runs_twin_r02/`, `runs_twin_r02_imagined/` (5 sessions x 106 subjects each) | 11:50 to 11:59 | `fdb199f+dirty` (dirty = untracked `results/twin_r02/` from the S001 test) | R02 (eyes-closed baseline, all rest, never used in training) under raw / decision / command / both / learned. |
+| R02 summaries | `results/twin_r02/`, `results/twin_r02_imagined/` | 11:54, 11:59 | committed in `be08b8b` | False starts per minute during sustained rest. Caveat: eyes closed, decoder rest training data is eyes open. |
+| RQ3 sweep | `results/twin_rq3/`, `results/twin_rq3_imagined/` (`sweep.csv`, `pairs.json`, `provenance.json`) | about 12:05 | see `provenance.json` (code `0bb140e`) | 27 decision-filter settings x 106 subjects, in memory (no session folders). Each subject's trained setting reproduces the RQ2 decision sessions exactly (max deviation 0). H3 candidate pairs: 16 executed, 6 imagined (Bonferroni over 351 pairs). |
+| Confound check | `results/confound_check/`, `results/confound_check_imagined/` | about 12:14 | code `d8ad860` | 5-class decoders (unchanged) vs new per-task 3-class decoders on the test runs, window level. |
+| Per-stage latency | `results/latency_gazebo/` | about 12:15 | code `d8ad860` | From the current Gazebo S001 re-run and S002 test sessions. |
+| PSD figure | `results/psd/` (`fig1_psd.png`) | about 12:15 | code `d8ad860` | Raw EEG spectra, S001 to S010, R01 / R02 / R03. |
+
+Notes:
+- LDLJ can be inf / NaN when the arm barely moves (divide by a peak velocity near 0, `jitter_core.py:376` overflow warning). Summaries skip NaN.
+- Confound check result (executed / imagined): within-task balanced accuracy 5-class vs 3-class, left/right 0.381 vs 0.613 and 0.230 vs 0.476; fists/feet 0.557 vs 0.663 and 0.406 vs 0.492 (all p < 1e-11). The 5-class decoder labels 52 % / 62 % of left/right cue windows as fists/feet. During rest, false calls name fists/feet in both kinds of run (own-task share 0.35 in left/right runs, 0.71 in fists/feet runs), which points to a bias toward fists/feet more than to run identity. All other results use the 5-class decoders; report this as a known limitation.
+- Latency: the decoder (cue to first correct decision, including the 2 s window) is about 2 s and dominates; mapper about 0.01 s; Butterworth command stage about 0.32 s; arm about 0 s (velocity mode). Only 12 to 20 of 30 trials per condition reach every stage, and the trial sets differ between conditions.
+- PSD: 60 Hz line ratio ranges from about 1 to over 5000 across S001 to S010 (supports the notch); eyes-closed alpha is 1.1 to 4.1 times eyes-open.
+
 ## Still to do
 
-1. Apply the `.gitignore` fix and commit, then check that `git status --short` is empty.
-2. Move the leftover file `runs/sim/.manifest_20261220-105257_test_reduced_R11_s0.json` into `runs/sim_aborted/`.
-3. Fix the validation sentence in `results/twin_subjects/summary.md`.
-4. Update this file whenever a new data set is made.
+1. Final commit and push.
+2. Optional: one imagined subject in Gazebo (only the executed task was checked in Gazebo).
+3. Update this file whenever a new data set is made.

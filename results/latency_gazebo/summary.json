@@ -1,0 +1,96 @@
+{
+ "results": {
+  "S001_raw": {
+   "n_used": 19,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 2.2499458479996974,
+    "mapper_and_decision_filter": 0.01623975199981942,
+    "command_stage": -6.902999939484289e-05,
+    "arm": 0.002921028999480768,
+    "total": 2.2691541320000397
+   },
+   "sessions": [
+    "20261220-105627_test_raw_R11_s0",
+    "20261220-105850_test_raw_R13_s0"
+   ]
+  },
+  "S001_reduced": {
+   "n_used": 17,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 2.2499801809999553,
+    "mapper_and_decision_filter": 0.25823089400000754,
+    "command_stage": 0.3201583310001297,
+    "arm": 0.002925922000031278,
+    "total": 2.8409147789998315
+   },
+   "sessions": [
+    "20261220-110113_test_reduced_R11_s0",
+    "20261220-110332_test_reduced_R13_s0"
+   ]
+  },
+  "S001_learned": {
+   "n_used": 12,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 1.999661640999875,
+    "mapper_and_decision_filter": 0.007301268999981403,
+    "command_stage": -0.17972307900026863,
+    "arm": 0.003211903000192251,
+    "total": 1.7242562000001271
+   },
+   "sessions": [
+    "20261220-110554_test_learned_R11_s0",
+    "20261220-110813_test_learned_R13_s0"
+   ]
+  },
+  "S002_raw": {
+   "n_used": 20,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 2.1250437365000607,
+    "mapper_and_decision_filter": 0.011441420999972252,
+    "command_stage": -2.4453500031995645e-05,
+    "arm": 0.003860782500055393,
+    "total": 2.139493610499926
+   },
+   "sessions": [
+    "20261220-100850_test_raw_R11_s0",
+    "20261220-101112_test_raw_R13_s0"
+   ]
+  },
+  "S002_reduced": {
+   "n_used": 16,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 1.9996860609999203,
+    "mapper_and_decision_filter": 0.010409106499992049,
+    "command_stage": 0.32018469500007996,
+    "arm": 0.0034346219999861205,
+    "total": 2.4624945624999555
+   },
+   "sessions": [
+    "20261220-101332_test_reduced_R11_s0",
+    "20261220-101551_test_reduced_R13_s0"
+   ]
+  },
+  "S002_learned": {
+   "n_used": 14,
+   "n_trials": 30,
+   "median_s": {
+    "decoder": 1.3754215174999445,
+    "mapper_and_decision_filter": 0.006704364000142959,
+    "command_stage": 0.6503020594999498,
+    "arm": 0.003501741000036418,
+    "total": 1.8300095340000553
+   },
+   "sessions": [
+    "20261220-101811_test_learned_R11_s0",
+    "20261220-102030_test_learned_R13_s0"
+   ]
+  }
+ },
+ "since": "20261220",
+ "created": "2026-12-20T12:15:03"
+}
