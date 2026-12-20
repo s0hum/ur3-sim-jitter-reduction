@@ -101,7 +101,7 @@ def run_subject(job):
     import mne
     import warnings
     mne.set_log_level('ERROR')
-    warnings.filterwarnings('ignore', category=RuntimeWarning)
+    warnings.filterwarnings('ignore')   # incl. sklearn 'y_pred contains classes not in y_true' (harmless here)
     np.seterr(all='ignore')
     from bci_pipeline.evaluate_sim import session_metrics
     from bci_pipeline.fold_decoders import decode_run
@@ -200,6 +200,8 @@ def main():
     ap.add_argument('--subjects', type=int, nargs='*', default=None)
     ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     args = ap.parse_args()
+    import warnings
+    warnings.filterwarnings('ignore')
     t0 = time.time()
     suf = '' if args.task == 'executed' else '_imagined'
     out_dir = REPO / 'results' / f'twin_rq3{suf}'
