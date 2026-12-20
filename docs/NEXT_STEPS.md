@@ -1,6 +1,6 @@
 # Roadmap
 
-> **2026-12-20: data collection complete.** Every dataset, the code version that made it, and its status is in [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md). Twin checked against Gazebo on S001 and S002 (executed task). All 106 subjects, executed and imagined: closed-loop raw / reduced / learned, RQ2 ablation (decision only, command only), R02 sustained-rest test, RQ3 decision-filter sweep, 5-class vs 3-class confound check, per-stage latency, PSD figure. Open decision: keep the 5-class decoders (report the cross-task confusion as a limitation) or switch to per-task decoders; see "Open items" at the end.
+> **2026-12-20: data collection complete.** Every dataset, the code version that made it, and its status is in [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md). Twin checked against Gazebo on S001 and S002 (executed task) and on S002 (imagined task). Analysis done: RQ1 (`results/rq1/`, `results/rq1_within/`), RQ2 tables (`results/rq2_paper/`), RQ3 candidates (`results/twin_rq3*/`). All 106 subjects, executed and imagined: closed-loop raw / reduced / learned, RQ2 ablation (decision only, command only), R02 sustained-rest test, RQ3 decision-filter sweep, 5-class vs 3-class confound check, per-stage latency, PSD figure. Open decision: keep the 5-class decoders (report the cross-task confusion as a limitation) or switch to per-task decoders; see "Open items" at the end.
 >
 > **2026-12-18: pipeline v3, no synthetic jitter.** Training and evaluation now use only real PhysioNet EEGMMIDB decoder output. The jitter injector, the scripted fake decoder and every "jittered" condition are removed. Trained files and sim sessions from before v3 are refused or skipped. **All S001 numbers below marked (pre-v3) were measured with injected jitter and are superseded**: re-run S001 in Gazebo under v3 (`./scripts/run_phase6.sh`). Plan: `docs/RESEARCH_PLAN_v3.md`.
 
@@ -66,7 +66,8 @@ Build order: arm moves → fake decoder drives it → real EEG replay → measur
 ## Open items (after data collection, 2026-12-20)
 
 - [ ] **Decide with Dr. Chakraborty:** keep the 5-class decoders and report the cross-task confusion as a limitation (no re-collection), or switch to per-task decoders (needs a task-mode switch in the arm design and re-running everything, 10+ hours).
-- [ ] Optional: one imagined-task subject in Gazebo (needs the Gazebo scripts to take `models/imagined/` without overwriting the executed models; about 1.5 h). Until then: "imagined task checked in the twin only".
+- [x] One imagined-task subject in Gazebo: S002, 2026-12-20 (`TASK=imagined SUBJECT=2 ./scripts/run_phase6.sh` -> `results/gazebo_imagined/`). Matched the twin on the primary metrics; learned latency again differs most (0.93 vs 0.35 s, few trials).
 - [ ] Optional: per-task 3-class decoders as extra RQ1 operating points.
-- [ ] Analysis and write-up: RQ1 curve fit and knee bootstrap, RQ2 tables (`results/twin_rq2*/`), RQ3 candidates (`results/twin_rq3*/`), limitations (twin vs Gazebo, eyes-closed R02, 5-class confound, imagined reducer fallbacks in about 39 subjects).
+- [x] Analysis: RQ1 curve fit and knee bootstrap (`scripts/rq1_analysis.py` -> `results/rq1/`), RQ1 within subjects (`scripts/rq1_within.py` -> `results/rq1_within/`), RQ2 tables and figure (`scripts/rq2_tables.py` -> `results/rq2_paper/`), RQ3 candidates (`results/twin_rq3*/`). Figures copied to `docs/figures/`.
+- [ ] Write-up: technical report, then poster and paper. Limitations to include: twin vs Gazebo (jerk/SPARC, learned latency), eyes-closed R02, 5-class confound, imagined reducer fallbacks in about 39 subjects.
 - [ ] Before every new run: commit first and check `git status --short` is empty (untracked files also tag sessions `+dirty`).

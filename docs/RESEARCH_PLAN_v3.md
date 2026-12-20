@@ -74,7 +74,7 @@ Conditions: raw / decision filter only / command reducer only / both / learned (
 | 3 | ROS 2 + Gazebo, UR3, velocity control, soft limits with hysteresis | done |
 | 4 | Real decoder → arm, closed loop, every stage + `/joint_states` logged; latency measured once | done under v3 (Gazebo S001 + S002, 2026-12-20); per-stage latency in `results/latency_gazebo/` |
 | 5 | Mitigation stages trained on real out-of-fold decoder output (Butterworth reducer, learned model) | done under v3 for every subject and task |
-| 6 | Experiments: RQ1 across subjects (offline twin, spot-checked in Gazebo), RQ2 ablation, RQ3 | data collected 2026-12-20; analysis next |
+| 6 | Experiments: RQ1 across subjects (offline twin, spot-checked in Gazebo), RQ2 ablation, RQ3 | done 2026-12-20: data collected, twin checked in Gazebo (S001, S002 executed; S002 imagined), RQ1 / RQ2 / RQ3 analysed (§6.1) |
 | 7 | Technical report → poster → paper; public repo release | next |
 
 **Order of work from here:**
@@ -84,9 +84,19 @@ Conditions: raw / decision filter only / command reducer only / both / learned (
 4. Scale to all 106 subjects for RQ1 (the twin takes about 5 minutes per subject).
 5. RQ3 search, statistics, write-up.
 
-**Status 2026-12-20.** Steps 1 to 4 and the data for step 5 are done. Full record of every dataset: [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md).
+**Status 2026-12-20.** Steps 1 to 5 are done except the write-up. Full record of every dataset: [`DATA_PROVENANCE.md`](DATA_PROVENANCE.md).
 
 **§5.2 result (5-class vs per-task 3-class).** Per-task 3-class decoders beat the 5-class decoders within task in every group (balanced accuracy, executed / imagined: left/right 0.38 vs 0.61 and 0.23 vs 0.48; fists/feet 0.56 vs 0.66 and 0.41 vs 0.49; n = 106, paired Wilcoxon p < 1e-11). Most 5-class errors on left/right are cross-task (52 % / 62 % of cue windows called fists/feet). Rest false calls lean to fists/feet in both kinds of run, which looks more like class bias than run identity. All collected data uses the 5-class decoders; whether to keep them is open (see `NEXT_STEPS.md`). Figure: `docs/figures/fig_5class_vs_3class.png`.
+
+### 6.1 Results (2026-12-20, offline twin, 106 subjects x 2 tasks)
+
+**RQ1 (H1).** Across subjects, better decoders (Cohen's kappa) give more correct-direction movement (Spearman ρ +0.66) and higher direction precision (ρ +0.79). Latency and smoothness (SPARC, LDLJ) barely track decoder quality (ρ about 0). No knee is supported for any primary metric: the hinge model never beats a straight line by the ΔAIC ≤ −2 rule on the pooled data. Within each subject, across the 27 RQ3 decision-filter settings, higher filtered kappa goes with more correct direction (median ρ +0.83 executed, +0.65 imagined) and lower latency, but also with more false starts (+0.67, +0.62) and lower SPARC. Figures: `docs/figures/fig_rq1.png`, `docs/figures/fig_rq1_within.png`.
+
+**RQ2 (H2).** Compared with raw decoder output, the decision filter cuts false starts (−1.0 / −4.0 per min executed / imagined; −1.2 / −3.1 on R02 sustained rest). The Butterworth command stage improves SPARC (+0.45 / +0.36) but adds latency (+0.22 / +0.05 s) and, in task runs, more false starts (+3.4 / +3.9 per min). The learned mitigator improves SPARC (+0.59 / +0.48) at about no latency cost (+0.00 / +0.15 s), but lowers correct direction (−4.8 / −8.3 points). Every stage lowers correct direction. Figure: `docs/figures/fig_rq2.png`; tables in `results/rq2_paper/`.
+
+**RQ3 (H3).** 16 (executed) and 6 (imagined) pairs of decision-filter settings have indistinguishable decision accuracy but different false starts or SPARC (Bonferroni over 351 pairs), so accuracy alone does not predict motion quality.
+
+**Twin vs Gazebo.** Primary metrics matched on S001 and S002 (executed) and S002 (imagined). Jerk and SPARC read lower in the twin, and learned-mitigator latency differs by up to 0.58 s. Details: `DATA_PROVENANCE.md`.
 
 ## 7. Statistics
 

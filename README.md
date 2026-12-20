@@ -108,7 +108,10 @@ Data collection is complete. Every dataset, the commit that made it and its stat
 | What | Script | Results |
 |---|---|---|
 | Closed loop, 106 subjects x executed / imagined (raw, Butterworth, learned) | `run_subjects_twin.sh` | `results/twin_subjects*/` |
-| Gazebo check of the twin (S001, S002) | `run_phase6.sh` | `results/sim_mitigation_S00*.md`, `results/sim_stats_S00*.md` |
+| Gazebo check of the twin (S001, S002, executed) | `run_phase6.sh` | `results/sim_mitigation_S00*.md`, `results/sim_stats_S00*.md` |
+| Gazebo check of the twin (S002, imagined) | `TASK=imagined SUBJECT=2 run_phase6.sh` | `results/gazebo_imagined/` |
+| RQ1 analysis (across and within subjects) | `rq1_analysis.py`, `rq1_within.py` | `results/rq1/`, `results/rq1_within/` |
+| RQ2 paper tables and figure | `rq2_tables.py` | `results/rq2_paper/` |
 | RQ2 ablation: decision filter only, command stage only | `run_rq2_twin.sh` | `results/twin_rq2*/` |
 | R02 sustained rest (false activations) | `run_r02_twin.sh` | `results/twin_r02*/` |
 | RQ3 decision-filter sweep (27 settings) | `rq3_sweep.py` | `results/twin_rq3*/` |
@@ -141,6 +144,14 @@ Imagined task and paired statistics: `results/twin_rq2_imagined/summary.md`, `re
 **R02 sustained rest (false starts/min, mean of 106):** executed decoders raw 5.3, decision filter 4.1, command stage 5.2, both 4.1, learned 3.8; imagined decoders 6.0, 2.9, 5.7, 3.3, 3.5. R02 is eyes closed; the decoders' rest training data is eyes open.
 
 **RQ3:** 16 (executed) and 6 (imagined) pairs of decision-filter settings with indistinguishable decision accuracy but different false starts/min or SPARC (Bonferroni over 351 pairs). `results/twin_rq3*/summary.md`.
+
+**RQ1:** across 212 subject x task points, better decoders (Cohen's kappa) give more correct-direction movement (ρ +0.66) and higher direction precision (ρ +0.79), but latency and smoothness barely change. No knee beats a straight line. Within subjects, a filter setting that raises kappa also raises false starts. `results/rq1/summary.md`, `results/rq1_within/summary.md`.
+
+<p align="center"><img src="docs/figures/fig_rq1.png" alt="RQ1: decoder kappa vs arm motion" width="95%"></p>
+
+<p align="center"><img src="docs/figures/fig_rq2.png" alt="RQ2: effect of each mitigation stage vs raw" width="95%"></p>
+
+**Twin vs Gazebo:** primary metrics matched on S001 and S002 (executed) and S002 (imagined). Imagined S002, Gazebo / twin correct direction: raw 20.4 / 20.6, Butterworth 18.2 / 18.2, learned 17.7 / 18.5 %. Jerk reads about 25 % lower in the twin, and learned latency differs most (up to 0.58 s, few trials). See `docs/DATA_PROVENANCE.md`.
 
 **Latency (Gazebo):** about 2 s from cue to first correct decision (mostly the 2 s EEG window); the Butterworth command stage adds about 0.3 s; mapper and arm add about 0.
 
@@ -252,14 +263,17 @@ scripts/                         setup, build, launch, run and record helpers
 results/                         held-out tables + figures (train_reducer, evaluate_sim; results/twin = offline stand-in)
 runs/                            Phase 6 session logs (sim/), run index + collect/train/eval logs
 models/                          trained decoder (.joblib, git-ignored) + reducer params (.json)
-docs/figures/                    Figure 1 (PNG, SVG, editable PPTX) + generator script
 docs/TROUBLESHOOTING.md          every error hit during setup and the fix
 docs/ROS2_CHEATSHEET.md          commands used most often
 docs/NEXT_STEPS.md               roadmap and open items
 docs/RESEARCH_PLAN_v3.md         research plan (real EEGMMIDB jitter only)
 docs/DATA_PROVENANCE.md          which data came from which run and code version
-docs/figures/                    also fig_5class_vs_3class (limitation figure)
+docs/figures/                    Figure 1 (PNG, SVG, editable PPTX) + generator script; paper figures
+                                 fig_rq1, fig_rq1_within, fig_rq2, fig_5class_vs_3class (PNG, SVG, PDF)
+results/rq1*/, results/rq2_paper/  RQ1 and RQ2 analysis (tables, fits, figures)
+results/gazebo_imagined/         Gazebo check of the twin on the imagined task (S002)
 runs_twin*/                      offline twin sessions (twin_rq2*, twin_r02* for RQ2 / R02; git-ignored)
+runs_gazebo_imagined/            Gazebo imagined-task sessions (git-ignored)
 data/  bags/                     downloaded EDFs and recorded bags (git-ignored)
 ```
 

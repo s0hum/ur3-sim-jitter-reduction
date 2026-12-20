@@ -39,6 +39,7 @@ Excluded subjects everywhere: S088, S092, S100.
 | `models/csp_lda_S###.joblib`, `models/jitter_reducer_S###.json` | Executed decoders and Butterworth reducers. S001's decoder was used in Gazebo and in the twin. The other subjects' were trained by the twin run. S002's were reused by the S002 Gazebo run. |
 | `models/imagined/` | Imagined decoders and reducers (twin imagined run). |
 | `models/twin/`, `models/twin_imagined/` | Mitigators trained on **twin** logs. |
+| `models/imagined/jitter_mitigator_S002*.json` | Trained on **Gazebo** imagined S002 logs (`runs_gazebo_imagined/`), code `8081937`. |
 | `models/jitter_mitigator_S001*.json` | Retrained 2026-12-20 10:56 on the 5 re-run Gazebo S001 training sessions, `cd2cf10`, with the movement limit. (The Dec 18 version, trained on older code without the limit, was overwritten.) |
 | `models/jitter_mitigator_S002*.json` | Trained on Gazebo S002 logs with `cd2cf10`. |
 | `models/folds/` | Out-of-fold decoders, 4 blocks per training run. |
@@ -73,9 +74,16 @@ So the S001 mismatch came from the older code. Note: an aborted attempt that tra
 
 **S002, each simulator training its own mitigator, both on `cd2cf10`:** matched. Gazebo / twin learned: correct direction 28.4 / 26.9 %, precision 0.68 / 0.64, false starts 4.4 / 4.9 per min, latency 2.26 / 2.45 s. Same output stage chosen (soft, 0.30 Hz). S002's arm sits at the pan soft limit for long stretches; the arm was outside the limits 0 % of the time.
 
+**S002, imagined task, each simulator training its own mitigator (2026-12-20 12:59 to 13:25, code `8081937`):** matched. This is the first imagined-task check in Gazebo. Both simulators chose the same output stage (hard output, threshold 0.4, 0.30 Hz) and the classifier CV matched (balanced accuracy 0.223 Gazebo, 0.221 twin). Gazebo / twin, raw / Butterworth / learned, measured joint velocity:
+- correct direction %: 20.4 / 20.6, 18.2 / 18.2, 17.7 / 18.5
+- direction precision: 0.41 / 0.41, 0.41 / 0.41, 0.39 / 0.36
+- false starts per min: 11.2 / 11.2, 7.3 / 7.3, 12.2 / 13.2
+- latency s: 1.89 / 1.88, 0.96 / 0.97, **0.93 / 0.35** (the largest gap again; only 5 to 8 trials reach the cue)
+- RMS jerk: 142.4 / 107.4, 30.0 / 22.9, 28.7 / 24.3 (twin about 25 % lower, as on the executed task)
+
 **Limits to write up:**
 - Jerk and SPARC don't transfer well from the twin (raw jerk about 25 % lower in the twin). Keep them as secondary metrics for the twin results.
-- Learned mitigators trained on twin logs matched Gazebo-trained ones on both S001 (re-run) and S002, on the same code. Learned latency differs most (S001 0.46 s, S002 0.19 s). The sentence in `results/twin_subjects/summary.md` should say what was actually checked, not that the twin "reproduced the v3 Gazebo results."
+- Learned mitigators trained on twin logs matched Gazebo-trained ones on S001 (re-run) and S002, executed task, and on S002 imagined, on the same code. Learned latency differs most (S001 0.46 s, S002 0.19 s, S002 imagined 0.58 s); it is measured on few trials. The sentence in `results/twin_subjects/summary.md` should say what was actually checked, not that the twin "reproduced the v3 Gazebo results."
 - Imagined task: the output stage fell back to "hard output, widest cutoff" for about 39 subjects (S005, S006, S009, S011, S014, S017, S020, S030, S040, S044, S046, S048, S052, S053, S055, S059, S060, S065, S070, S073, S074, S076, S077, S079, S080, S083, S084, S086, S089, S090, S093, S096, S097, S099, S102, S104, S105, S109). See `runs_twin_imagined.out`. Report these separately.
 - In Gazebo, decision accuracy can differ slightly between conditions on the same run (S001 R11 old run: 0.37 / 0.38 / 0.40). Use the offline replay (Section B) for like-for-like ablations.
 
@@ -94,6 +102,10 @@ Code: every script below was committed before its full run. Session tags marked 
 | Limitation figure | `results/confound_check/fig_5class_vs_3class.{png,svg,pdf}`, copy in `docs/figures/` | about 12:24 | made by `scripts/make_confound_figure.py` from the confound summaries | 5-class vs 3-class accuracy (panel A) and cross-task calls (panel B), 106 subjects, 95 % bootstrap CI. |
 | Per-stage latency | `results/latency_gazebo/` | about 12:15 | code `d8ad860` | From the current Gazebo S001 re-run and S002 test sessions. |
 | PSD figure | `results/psd/` (`fig1_psd.png`) | about 12:15 | code `d8ad860` | Raw EEG spectra, S001 to S010, R01 / R02 / R03. |
+| RQ1 analysis | `results/rq1/` (`operating_points.csv`, `fits.json`, `summary.md`, `fig_rq1.*`), copy of the figure in `docs/figures/` | about 12:38 | `scripts/rq1_analysis.py` | 212 operating points (106 subjects x 2 tasks, raw decoder, test runs) from `runs_twin*/`. Hinge and isotonic fits, 2000-subject bootstrap. |
+| RQ1 within subjects | `results/rq1_within/` (`summary.md`, `summary.json`, `fig_rq1_within.*`), copy in `docs/figures/` | about 12:48 | `scripts/rq1_within.py` | Kappa vs motion across the 27 RQ3 settings inside each subject x task. |
+| RQ2 paper tables | `results/rq2_paper/` (tables 1 to 4, `fig_rq2.*`), copy in `docs/figures/` | about 12:53 | `scripts/rq2_tables.py` | Built from `results/twin_rq2*/` and `results/twin_r02*/`. No new sessions. |
+| **Gazebo imagined S002** | sessions `runs_gazebo_imagined/sim/20261220-1259*` to `-1323*` (5 train, 6 test); mitigator `models/imagined/jitter_mitigator_S002*.json`; results `results/gazebo_imagined/` | 12:59 to 13:25 | train `8081937`, test `8081937+dirty` (dirty = `docs/figures/Figure1_methods_flowchart.*` and `make_flowchart.py`, saved about 13:03 during the run; no code changed) | `TASK=imagined SUBJECT=2 ./scripts/run_phase6.sh`. Imagined decoder and reducer from the twin imagined run, not retrained. Matched the twin (see "Twin vs Gazebo checks"). |
 
 Notes:
 - LDLJ can be inf / NaN when the arm barely moves (divide by a peak velocity near 0, `jitter_core.py:376` overflow warning). Summaries skip NaN.
@@ -104,5 +116,4 @@ Notes:
 ## Still to do
 
 1. Final commit and push.
-2. Optional: one imagined subject in Gazebo (only the executed task was checked in Gazebo).
-3. Update this file whenever a new data set is made.
+2. Update this file whenever a new data set is made.
