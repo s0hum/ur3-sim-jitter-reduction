@@ -1,6 +1,6 @@
-"""Real-EEG drop-in replacement for fake_decoder.
+"""Replays REAL PhysioNet EEGMMIDB EEG through the trained CSP+LDA decoder.
 
-Replays one or more PhysioNet EEGMMIDB runs back-to-back in real time,
+Plays one or more PhysioNet EEGMMIDB runs back-to-back in real time,
 filters them causally in small chunks (like a live amplifier stream), and
 every 1/rate_hz seconds classifies the most recent window with the trained
 CSP+LDA model.
@@ -13,6 +13,7 @@ Publishes
   ros2 run bci_pipeline eeg_decoder                         # replays the model's test runs
   ros2 run bci_pipeline eeg_decoder --ros-args -p runs:=11,13
 """
+import json
 from pathlib import Path
 
 import joblib
@@ -25,6 +26,7 @@ from std_msgs.msg import Float32MultiArray, Int32
 from bci_pipeline.eeg_common import (CLASSES, DEFAULT_DATA_DIR, DEFAULT_MODEL_DIR,
                                      REST, CausalFilter, label_timeline, load_run,
                                      make_sos, run_kind)
+from bci_pipeline.fold_decoders import block_of, blocks_for
 from bci_pipeline.jitter_core import DECISION_HZ
 
 TICK_HZ = 40.0          # how often samples are pushed through the filter
@@ -42,6 +44,12 @@ class EEGDecoder(Node):
         self.declare_parameter('rate_hz', DECISION_HZ, number)  # decisions per second (4)
         self.declare_parameter('speed', 1.0, number)    # 1.0 = real time
         self.declare_parameter('loop', True)
+        # with loop:=false, exit the process once the playlist is done (used by
+        # collect_sim_data.sh so each logged session is exactly one replay)
+        self.declare_parameter('exit_when_done', False)
+        # blocked out-of-fold decoders (fold_decoders): for runs listed in the
+        # map, each block of the run is decoded by a model that never saw it
+        self.declare_parameter('fold_map', '')
 
         g = lambda k: self.get_parameter(k).value
         subject = int(g('subject'))
@@ -55,8 +63,18 @@ class EEGDecoder(Node):
         runs_str = str(g('runs')).strip()
         runs = ([int(r) for r in runs_str.replace(' ', ',').split(',') if r]
                 if runs_str else list(cfg['test_runs']))
+        self.fold_blocks = {}
+        fm = str(g('fold_map')).strip()
+        if fm:
+            fmap = json.loads(Path(fm).expanduser().read_text())
+            for r in runs:
+                blocks = blocks_for(fmap, r)
+                if blocks:
+                    self.fold_blocks[r] = [(a, b, joblib.load(mp)['pipeline']) for a, b, mp in blocks]
+            self.get_logger().info(f'fold map {Path(fm).name}: out-of-fold block decoders for runs '
+                                   f'{sorted(self.fold_blocks)}')
         for r in runs:
-            if subject == cfg['subject'] and r in cfg['train_runs']:
+            if subject == cfg['subject'] and r in cfg['train_runs'] and r not in self.fold_blocks:
                 self.get_logger().warning(
                     f'R{r:02d} was used for TRAINING - accuracy will look inflated')
 
@@ -74,6 +92,7 @@ class EEGDecoder(Node):
 
         self.speed = float(g('speed'))
         self.loop = bool(g('loop'))
+        self.exit_when_done = bool(g('exit_when_done'))
         self.ticks_per_decision = max(1, round(TICK_HZ / float(g('rate_hz'))))
         self.idx = -1
         self.n_hits = self.n_dec = 0
@@ -99,6 +118,11 @@ class EEGDecoder(Node):
         if self.idx >= len(self.playlist):
             if not self.loop:
                 self.done = True
+                if self.exit_when_done:
+                    self.get_logger().info(
+                        f'playlist done - running accuracy {self.n_hits / max(1, self.n_dec):.2f} '
+                        f'over {self.n_dec} decisions; exiting')
+                    raise SystemExit
                 return
             self.idx = 0
         self.run, self.x, self.y = self.playlist[self.idx]
@@ -140,9 +164,13 @@ class EEGDecoder(Node):
         else:
             # predict_proba only has columns for classes seen in training;
             # place them into the full 5-slot vector (missing classes = 0)
-            p = self.pipe.predict_proba(self.buf[np.newaxis])[0]
+            pipe = self.pipe
+            if self.run in self.fold_blocks:
+                blocks = self.fold_blocks[self.run]
+                pipe = blocks[block_of(blocks, b)][2]
+            p = pipe.predict_proba(self.buf[np.newaxis])[0]
             probs = np.zeros(len(CLASSES))
-            probs[self.pipe.classes_] = p
+            probs[pipe.classes_] = p
             self.n_dec += 1
             self.n_hits += int(np.argmax(probs) == truth)
             if self.n_dec % 40 == 0:
@@ -160,8 +188,12 @@ def main():
     node = EEGDecoder()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':

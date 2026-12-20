@@ -9,7 +9,7 @@ mode:
 params_file: trained JSON from train_reducer; its 'decision_filter' block sets
 the defaults (any -p you pass still wins).
 
-"rest" is always the LAST class: [left, right, rest] from fake_decoder,
+"rest" is always the LAST class: [left, right, rest] (3-class decoder),
 [left, right, fists, feet, rest] from eeg_decoder. Works for both.
 The logic lives in jitter_core.DecisionFilter so the offline trainer runs
 exactly the same code.
@@ -22,7 +22,7 @@ from rclpy.node import Node
 from std_msgs.msg import Float32MultiArray
 
 from bci_pipeline.jitter_core import DecisionFilter
-from bci_pipeline.ros_util import load_section
+from bci_pipeline.ros_util import load_section, spin_quietly
 
 NUMBER = ParameterDescriptor(dynamic_typing=True)
 
@@ -58,10 +58,7 @@ class JitterFilter(Node):
 def main():
     rclpy.init()
     node = JitterFilter()
-    try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
-        pass
+    spin_quietly(node)
 
 
 if __name__ == '__main__':

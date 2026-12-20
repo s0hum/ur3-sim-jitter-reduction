@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# One time: REAL PhysioNet data -> CSP+LDA decoder -> trained jitter reducer.
+# One time: REAL PhysioNet EEGMMIDB data -> CSP+LDA decoder -> trained jitter reducer.
+# No synthetic jitter: the reducer is tuned on the decoder's own out-of-fold
+# output on real EEG.
 #   1. download all 14 runs of the subject (skipped if already present)
 #   2. train the 5-class decoder (held-out runs never used for training)
-#   3. train the jitter reducer on out-of-fold decoder output, evaluate on the
+#   3. train the jitter reducer on real out-of-fold decoder output, evaluate on the
 #      held-out runs, write models/jitter_reducer_S###.json + results/
 # Usage: ./scripts/train_jitter_reducer.sh [subject] [task]
 #   task: real (default) | imagined | both
@@ -19,7 +21,7 @@ if ! python3 -c "import numpy, scipy, sklearn, joblib, mne" 2>/dev/null; then
 fi
 python3 -c "import matplotlib" 2>/dev/null || echo "(matplotlib not installed: no figure, tables still written)"
 
-echo "==> Building (registers train_reducer / jitter_injector / jitter_reducer)"
+echo "==> Building (registers train_reducer / jitter_reducer)"
 cd "$REPO_DIR" && colcon build --symlink-install >/dev/null && source install/setup.bash
 
 echo "==> PhysioNet EEGMMIDB S$S3, all 14 runs -> data/"
@@ -35,5 +37,5 @@ ros2 run bci_pipeline train_reducer --subject "$SUBJ" \
   --out "$REPO_DIR/models/jitter_reducer_S$S3.json" --results-dir "$REPO_DIR/results" $TRAIN_ARGS
 
 echo; echo "Done. Next:"
-echo "  ./scripts/run_jitter.sh            # UR3 + real EEG + injected jitter"
-echo "  ./scripts/run_jitter_reduced.sh    # same jitter, trained reducer on"
+echo "  ./scripts/run_raw.sh               # UR3 + real EEG, no mitigation"
+echo "  ./scripts/run_reduced.sh           # same EEG, trained reducer on"

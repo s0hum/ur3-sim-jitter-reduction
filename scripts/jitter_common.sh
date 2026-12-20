@@ -1,12 +1,15 @@
 # shellcheck shell=bash
-# Sourced by run_jitter.sh and run_jitter_reduced.sh.
+# Sourced by run_raw.sh, run_reduced.sh, run_learned.sh and collect_sim_data.sh.
+#
+# Pipeline v3: NO synthetic jitter. The arm is driven by the real CSP+LDA
+# decoder replaying PhysioNet EEGMMIDB EEG; the jitter is the decoder's own
+# errors (wrong classes, flicker, false activations during T0 rest).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 SUBJECT="${SUBJECT:-1}"
-SEED="${SEED:-0}"
 # One place for the stream rates. Every node gets the same numbers, so the
-# Nyquist-relative settings (tremor < cmd Nyquist, reducer cutoff = fraction
-# of the decision Nyquist) stay consistent if you change them.
+# Nyquist-relative settings (reducer cutoff = fraction of the decision
+# Nyquist) stay consistent if you change them.
 DECISION_HZ="${DECISION_HZ:-4}"
 CMD_HZ="${CMD_HZ:-50}"
 S3="$(printf %03d "$SUBJECT")"
@@ -15,31 +18,45 @@ PARAMS="$REPO_DIR/models/jitter_reducer_S${S3}.json"
 PIDS=""
 
 check_rates() {
-  python3 - "$DECISION_HZ" "$CMD_HZ" "${TREMOR_HZ:-5}" <<'EOF'
+  python3 - "$DECISION_HZ" "$CMD_HZ" <<'PY'
 import sys
-dec, cmd, trem = map(float, sys.argv[1:4])
+dec, cmd = map(float, sys.argv[1:3])
 if abs(40.0 / dec - round(40.0 / dec)) > 1e-9:
     sys.exit(f'DECISION_HZ={dec:g}: eeg_decoder ticks at 40 Hz, so use a divisor of 40 (1, 2, 4, 5, 8, 10)')
 if cmd <= dec:
     sys.exit(f'CMD_HZ={cmd:g} must be above DECISION_HZ={dec:g}')
-if trem >= cmd / 2:
-    sys.exit(f'tremor {trem:g} Hz >= command Nyquist {cmd / 2:g} Hz: it would alias. Raise CMD_HZ above {2 * trem:g}.')
-print(f'rates: decisions {dec:g} Hz (Nyquist {dec / 2:g}) | commands {cmd:g} Hz (Nyquist {cmd / 2:g}) '
-      f'| tremor {trem:g} Hz < {cmd / 2:g} OK')
-EOF
+print(f'rates: decisions {dec:g} Hz (Nyquist {dec / 2:g}) | commands {cmd:g} Hz (Nyquist {cmd / 2:g})')
+PY
+}
+
+# 0 if the trained params file exists AND was trained on real decoder output only
+is_real_params() {
+  [ -f "$1" ] && python3 - "$1" <<'PY'
+import json, sys
+p = json.load(open(sys.argv[1]))
+inj = p.get('injection') or {}
+ok = (p.get('jitter_source') == 'real_decoder_output' and p.get('synthetic_jitter') is False
+      and not any(float(v or 0) for k, v in inj.items() if k not in ('seed', 'speed')))
+sys.exit(0 if ok else 1)
+PY
 }
 
 ensure_built() {
-  if ! ros2 pkg executables bci_pipeline 2>/dev/null | grep -q jitter_reducer; then
-    echo "==> New nodes not registered yet - building"
+  # rebuild when this checkout's nodes aren't registered yet, or the removed
+  # synthetic-jitter nodes still are
+  local have; have="$(ros2 pkg executables bci_pipeline 2>/dev/null || true)"
+  if ! grep -q jitter_reducer <<<"$have" || ! grep -q jitter_mitigator <<<"$have" \
+     || ! grep -q sim_logger <<<"$have" || grep -q jitter_injector <<<"$have"; then
+    echo "==> Rebuilding bci_pipeline"
     bash "$REPO_DIR/scripts/build.sh" >/dev/null
     source "$REPO_DIR/install/setup.bash"
   fi
 }
 
 ensure_trained() {
-  if [ ! -f "$MODEL" ] || [ ! -f "$PARAMS" ]; then
-    echo "==> Decoder or trained reducer missing for S${S3} - training now (one time, ~3 min)"
+  if [ ! -f "$MODEL" ] || ! is_real_params "$PARAMS"; then
+    [ -f "$PARAMS" ] && echo "==> $PARAMS was trained on SYNTHETIC jitter - retraining on real decoder output"
+    echo "==> Training decoder + reducer for S${S3} on PhysioNet EEGMMIDB (one time, ~1 min)"
     bash "$REPO_DIR/scripts/train_jitter_reducer.sh" "$SUBJECT"
   fi
 }
@@ -58,21 +75,6 @@ start_decoder() {
     -p subject:=$SUBJECT -p runs:="'$runs'" -p speed:=${SPEED:-1.0} \
     -p rate_hz:=$DECISION_HZ \
     -p data_dir:="$REPO_DIR/data" -p model_path:="$MODEL" &
-  PIDS="$PIDS $!"
-}
-
-# jitter_injector: same params file + same seed in both scripts = identical jitter
-start_injector() {
-  local out_topic="$1"
-  local args=(-p params_file:="$PARAMS" -p "seed:=$SEED" -p "cmd_hz:=$CMD_HZ"
-              -p in_topic:=/bci/cmd_clean -p out_topic:="$out_topic")
-  [ -n "$SIGMA" ]            && args+=(-p "sigma:=$SIGMA")
-  [ -n "$TREMOR_AMP" ]       && args+=(-p "tremor_amp:=$TREMOR_AMP")
-  [ -n "$TREMOR_HZ" ]        && args+=(-p "tremor_hz:=$TREMOR_HZ")
-  [ -n "$SPURIOUS_PER_MIN" ] && args+=(-p "spurious_per_min:=$SPURIOUS_PER_MIN")
-  [ -n "$SPURIOUS_S" ]       && args+=(-p "spurious_s:=$SPURIOUS_S")
-  [ -n "$DROP_PROB" ]        && args+=(-p "drop_prob:=$DROP_PROB")
-  ros2 run bci_pipeline jitter_injector --ros-args "${args[@]}" &
   PIDS="$PIDS $!"
 }
 

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Phase 6, end to end, unattended (~1 h of sim time with the defaults):
+#   1. log training sessions (PhysioNet training runs, out-of-fold decoders,
+#      REAL decoder output - no synthetic jitter)
+#   2. train the learned mitigator on those logs
+#   3. log held-out sessions: raw / Butterworth reducer / learned mitigator
+#   4. evaluate on /joint_states -> results/sim_mitigation_S###.md
+#   5. fair re-tuned baseline + trial-level CIs -> results/sim_stats_S###.md
+# Everything also goes to runs/logs/phase6_<time>.log.
+# Env: SUBJECT (1)  TRAIN_SEEDS ("0")  TEST_SEEDS ("0")   (repeats; the replay is deterministic)
+set -eo pipefail
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$REPO_DIR/runs/logs"
+LOG="$REPO_DIR/runs/logs/phase6_$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$LOG") 2>&1
+echo "Phase 6 started $(date -Is)  (log: $LOG)"
+# the Butterworth baseline must be the real-data one before the test sessions use it
+source "$REPO_DIR/scripts/jitter_common.sh"
+ensure_built
+ensure_trained
+SEEDS="${TRAIN_SEEDS:-0}" bash "$REPO_DIR/scripts/collect_sim_data.sh" train
+bash "$REPO_DIR/scripts/train_mitigator.sh"
+SEEDS="${TEST_SEEDS:-0}" bash "$REPO_DIR/scripts/collect_sim_data.sh" test
+bash "$REPO_DIR/scripts/evaluate_sim.sh"
+bash "$REPO_DIR/scripts/compare_stages.sh"
+echo "Phase 6 finished $(date -Is). Report: results/sim_mitigation_S$(printf %03d "${SUBJECT:-1}").md"

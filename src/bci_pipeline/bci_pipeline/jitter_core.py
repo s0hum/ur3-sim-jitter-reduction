@@ -5,9 +5,12 @@ offline training/evaluation run literally the same code:
 
   DecisionFilter   decision-level smoothing / idle gate (jitter_filter node)
   map_probs        probabilities -> 6 joint velocities (command_mapper node)
-  JitterInjector   BCI-realistic command jitter        (jitter_injector node)
   JitterReducer    command-level gate + low-pass       (jitter_reducer node)
   metrics          SPARC, LDLJ, jerk, false starts, latency (offline only)
+
+The jitter is REAL: it is what the CSP+LDA decoder does on PhysioNet EEGMMIDB
+EEG (misclassifications, flicker between classes, false activations during
+T0 rest, late onsets). Nothing synthetic is injected (pipeline v3).
 
 Sampling rates and Nyquist
 --------------------------
@@ -16,16 +19,11 @@ There are three streams, each with its own Nyquist frequency (fs / 2):
   stream          rate (fs)    Nyquist   what lives there
   EEG             160 Hz       80 Hz     8-30 Hz band-pass, 60 Hz notch
   decisions         4 Hz        2 Hz     decoder output -> intended motion
-  commands         50 Hz       25 Hz     joint velocities + injected jitter
+  commands         50 Hz       25 Hz     joint velocities
 
-Two rules keep the pipeline consistent when any rate changes:
+The rule that keeps the pipeline consistent when any rate changes:
 
-  1. Anything injected into a stream must sit below that stream's Nyquist,
-     or it aliases. A 4-6 Hz tremor CANNOT be represented in the 4 Hz
-     decision stream (Nyquist 2 Hz), so it is injected at the 50 Hz command
-     level. check_rates() refuses configurations that would alias.
-
-  2. The decoder can only change its mind 4 times a second, so the user's
+  The decoder can only change its mind 4 times a second, so the user's
      intended motion contains nothing above the DECISION Nyquist (2 Hz).
      Anything above that in the command stream is staircase edges or jitter.
      The reducer's low-pass cutoff is therefore stored as a fraction of the
@@ -40,23 +38,18 @@ from scipy import signal
 
 # ------------------------------------------------------------------ rates
 EEG_HZ = 160.0          # PhysioNet EEGMMIDB sampling rate
-DECISION_HZ = 4.0       # eeg_decoder / fake_decoder output rate
+DECISION_HZ = 4.0       # eeg_decoder output rate
 CMD_HZ = 50.0           # command_mapper publishing rate
-TREMOR_BAND = (4.0, 6.0)    # Parkinsonian rest tremor (research plan noise model)
 
 
 def nyquist(fs):
     return float(fs) / 2.0
 
 
-def check_rates(decision_hz=DECISION_HZ, cmd_hz=CMD_HZ, tremor_hz=None, cutoff_hz=None):
-    """Raise ValueError if any frequency would alias in the stream it lives in."""
+def check_rates(decision_hz=DECISION_HZ, cmd_hz=CMD_HZ, cutoff_hz=None):
+    """Raise ValueError if a filter cutoff doesn't fit the streams it lives in."""
     if cmd_hz <= decision_hz:
         raise ValueError(f'command rate {cmd_hz} Hz must exceed decision rate {decision_hz} Hz')
-    if tremor_hz is not None and tremor_hz > 0 and tremor_hz >= nyquist(cmd_hz):
-        raise ValueError(
-            f'tremor {tremor_hz} Hz >= command Nyquist {nyquist(cmd_hz)} Hz: it would alias. '
-            f'Raise cmd_hz above {2 * tremor_hz:.0f} Hz.')
     if cutoff_hz is not None:
         if not 0 < cutoff_hz < nyquist(cmd_hz):
             raise ValueError(f'cutoff {cutoff_hz} Hz must be in (0, {nyquist(cmd_hz)}) Hz')
@@ -80,6 +73,63 @@ DRIVEN = (PAN, LIFT)
 # class index -> (joint index, direction). Rest is always the last class.
 MAP_3 = {0: (PAN, +1), 1: (PAN, -1)}                                  # left, right, rest
 MAP_5 = {0: (PAN, +1), 1: (PAN, -1), 2: (LIFT, -1), 3: (LIFT, +1)}    # left, right, fists, feet, rest
+
+
+# Soft position limits (rad) for the driven joints, same values as command_mapper.
+# Lift: the UR sim starts upright at -1.57.
+SOFT_LIMITS = {PAN: (-3.0, 3.0), LIFT: (-2.4, -0.8)}
+
+
+def apply_soft_limits(v, pos, limits=None):
+    """Zero any driven-joint velocity that would push a joint further past its
+    soft limit (moving back inside is always allowed). pos: 6 joint positions
+    in JOINTS order, or None (unknown -> no limiting)."""
+    v = np.array(v, dtype=float)
+    if pos is None:
+        return v
+    for j, (lo, hi) in (limits or SOFT_LIMITS).items():
+        if (pos[j] >= hi and v[j] > 0) or (pos[j] <= lo and v[j] < 0):
+            v[j] = 0.0
+    return v
+
+
+class SoftLimiter:
+    """Soft limits WITH hysteresis. A joint that reaches a limit is latched:
+    motion further out is blocked until the joint is back inside by `release`
+    rad. Without the latch, a joint parked exactly on the limit flickers across
+    it (sensor noise), and the command toggles on/off many times a second -
+    that chatter shows up as false starts and jerk.
+
+    update(pos) on every /joint_states; apply(v) on every command."""
+
+    def __init__(self, limits=None, release=0.05):
+        self.limits = dict(limits or SOFT_LIMITS)
+        self.release = float(release)
+        self.held = {}              # joint -> +1 (held at hi) / -1 (held at lo)
+        self.pos = None
+
+    def update(self, pos):
+        self.pos = pos
+        for j, (lo, hi) in self.limits.items():
+            q = pos[j]
+            if q >= hi:
+                self.held[j] = +1
+            elif q <= lo:
+                self.held[j] = -1
+            elif (self.held.get(j) == +1 and q < hi - self.release) or \
+                    (self.held.get(j) == -1 and q > lo + self.release):
+                del self.held[j]
+
+    def blocks(self, j, vj):
+        h = self.held.get(j)
+        return (h == +1 and vj > 0) or (h == -1 and vj < 0)
+
+    def apply(self, v):
+        v = np.array(v, dtype=float)
+        for j in self.held:
+            if self.blocks(j, v[j]):
+                v[j] = 0.0
+        return v
 
 
 def class_to_velocity(i, n_classes, speed):
@@ -161,79 +211,35 @@ class DecisionFilter:
         return _one_hot(self.decided, n)
 
 
-# ------------------------------------------------------ jitter injection
-INJECTION_DEFAULTS = dict(
-    sigma=0.03,             # rad/s, additive Gaussian noise on driven joints
-    tremor_amp=0.05,        # rad/s, sinusoidal tremor amplitude
-    tremor_hz=5.0,          # Hz, inside the 4-6 Hz Parkinsonian band
-    spurious_per_min=6.0,   # false activations inserted per minute
-    spurious_s=0.25,        # length of each false activation (= 1 decision @ 4 Hz)
-    drop_prob=0.05,         # per command: dropped -> controller holds last command
-    speed=0.3,              # rad/s, magnitude of an inserted spurious command
-    seed=0,
-)
+# ------------------------------------------------------- data provenance
+# Since pipeline v3 there is NO synthetic jitter anywhere in training or
+# evaluation: the only jitter is what the real CSP+LDA decoder produces on
+# PhysioNet EEGMMIDB EEG (wrong classes, class flicker, false activations
+# during T0 rest, late onsets). Every trained params file carries this tag,
+# and the nodes / scripts refuse files without it (they were trained on the
+# old injected Gaussian / tremor / spurious / dropped-command jitter).
+JITTER_SOURCE = 'real_decoder_output'
+DATASET = 'PhysioNet EEGMMIDB v1.0.0'
 
 
-class JitterInjector:
-    """BCI-realistic jitter on the 50 Hz command stream (research plan, Phase 3):
+def provenance():
+    return dict(jitter_source=JITTER_SOURCE, synthetic_jitter=False, dataset=DATASET)
 
-      - spurious command insertion (false activation) at spurious_per_min
-      - additive Gaussian noise (sigma)
-      - 4-6 Hz tremor oscillation (tremor_amp, tremor_hz)
-      - command dropping: the controller holds the previous command
 
-    The random generator is advanced by the same amount every step regardless
-    of the input, so one seed gives one fixed noise realisation: the jittered
-    and the reduced runs see identical injected jitter.
-    """
+def is_real_data_params(params):
+    """True if a trained params dict was fit on real decoder output only."""
+    return (params.get('jitter_source') == JITTER_SOURCE
+            and params.get('synthetic_jitter') is False
+            and not any(float(v or 0) for k, v in params.get('injection', {}).items()
+                        if k not in ('seed', 'speed')))
 
-    def __init__(self, cmd_hz=CMD_HZ, joints=DRIVEN, **params):
-        p = dict(INJECTION_DEFAULTS)
-        p.update({k: v for k, v in params.items() if v is not None})
-        self.p = p
-        self.cmd_hz = float(cmd_hz)
-        self.joints = list(joints)
-        check_rates(cmd_hz=self.cmd_hz, decision_hz=min(DECISION_HZ, self.cmd_hz / 2),
-                    tremor_hz=p['tremor_hz'] if p['tremor_amp'] > 0 else None)
-        self.reset()
 
-    def reset(self):
-        p = self.p
-        self.rng = np.random.default_rng(int(p['seed']))
-        self.phase = self.rng.uniform(0, 2 * np.pi, len(self.joints))
-        self.n = 0
-        self.burst_left = 0
-        self.burst = np.zeros(6)
-        self.last = np.zeros(6)
-
-    def step(self, v):
-        p, rng = self.p, self.rng
-        v = np.asarray(v, dtype=float).copy()
-        t = self.n / self.cmd_hz
-        self.n += 1
-        # fixed number of draws per step (see class docstring)
-        u_spur, u_drop = rng.random(2)
-        j_spur = self.joints[int(rng.integers(len(self.joints)))]
-        s_spur = 1.0 if rng.random() < 0.5 else -1.0
-        noise = rng.normal(0.0, 1.0, len(self.joints))
-
-        if self.burst_left == 0 and u_spur < p['spurious_per_min'] / 60.0 / self.cmd_hz:
-            self.burst = np.zeros(6)
-            self.burst[j_spur] = s_spur * p['speed']
-            self.burst_left = max(1, int(round(p['spurious_s'] * self.cmd_hz)))
-        if self.burst_left > 0:
-            v = self.burst.copy()               # decoder "said" the wrong thing
-            self.burst_left -= 1
-        v[self.joints] += p['sigma'] * noise
-        if p['tremor_amp'] > 0:
-            v[self.joints] += p['tremor_amp'] * np.sin(2 * np.pi * p['tremor_hz'] * t + self.phase)
-        if u_drop < p['drop_prob']:
-            v = self.last.copy()                # lost command: controller holds last
-        self.last = v
-        return v
-
-    def process_block(self, V):
-        return np.stack([self.step(v) for v in V])
+def require_real_data_params(params, path=''):
+    if not is_real_data_params(params):
+        raise RuntimeError(
+            f'{path or "params"} was trained with SYNTHETIC injected jitter (pre-v3). '
+            'Retrain on real EEGMMIDB decoder output: ./scripts/train_jitter_reducer.sh '
+            '(reducer) and ./scripts/run_phase6.sh (learned mitigator).')
 
 
 # -------------------------------------------------------- jitter reducer
@@ -247,15 +253,14 @@ REDUCER_DEFAULTS = dict(
 
 
 class JitterReducer:
-    """Command-level jitter reducer, sits between the injector and the controller.
+    """Command-level jitter reducer, sits between command_mapper and the controller.
 
       1. direction gate - the dominant (joint, sign) must persist gate_s seconds
          before it is accepted; until then the last accepted command is held.
-         Removes spurious bursts and drop-outs shorter than gate_s, and anything
-         on a joint other than the accepted one.
+         Removes one-decision false activations and class flicker shorter
+         than gate_s.
       2. causal Butterworth low-pass at cutoff_frac x decision Nyquist
-         (see module docstring) - removes Gaussian noise and the 4-6 Hz tremor
-         and rounds off the 4 Hz decision staircase.
+         (see module docstring) - rounds off the 4 Hz decision staircase.
     """
 
     def __init__(self, cmd_hz=CMD_HZ, decision_hz=DECISION_HZ, joints=DRIVEN, **params):
@@ -393,6 +398,42 @@ def segments(mask):
     return list(zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1)))
 
 
+# ------------------------------------------------------ tuning objective
+# Shared by train_reducer, train_mitigator and compare_stages so the
+# Butterworth reducer and the learned mitigator are tuned the same way.
+MIN_CORRECT = 0.8     # keep >= 80 % of the raw decoder's correct-direction time
+MIN_MOVE = 0.8        # keep >= 80 % of the raw decoder's movement during cues
+JERK_FLOOR = 1e-3     # jerk ratio floor: a still arm (jerk 0) must not score log10(0) = -inf
+
+
+def log_ratio(m, r):
+    """log10(m / r), floored at JERK_FLOOR so a motionless output can't win the cost."""
+    return float(np.log10(max(m, JERK_FLOOR * r, 1e-12) / max(r, 1e-12)))
+
+
+def objective_cost(m, ref_list, ms, w_jerk, w_flicker):
+    """cost = NRMSE + w_jerk*log10(jerk ratio) + w_flicker*log10(reversal ratio)."""
+    jerk = np.mean([log_ratio(a['rms_jerk'], r['rms_jerk']) for a, r in zip(ms, ref_list)])
+    flick = np.mean([np.log10((a['reversals_per_min'] + 1) / (r['reversals_per_min'] + 1))
+                     for a, r in zip(ms, ref_list)])
+    return float(m['tracking_nrmse'] + w_jerk * jerk + w_flicker * flick)
+
+
+def tuning_limits(raw, min_correct=MIN_CORRECT, min_move=MIN_MOVE):
+    """Constraints relative to the raw decoder (metrics dict of the unmitigated stream)."""
+    return dict(correct_pct=min_correct * raw['correct_pct'],
+                cue_moving_pct=min_move * raw['cue_moving_pct'])
+
+
+def feasible(m, limits):
+    return all(m.get(k, -np.inf) >= v for k, v in limits.items())
+
+
+def limits_str(limits):
+    return (f'correct-dir >= {limits["correct_pct"]:.1f}%, '
+            f'moving during cues >= {limits["cue_moving_pct"]:.1f}%')
+
+
 def evaluate(V, truth, fs, speed, n_classes=5, rest=None, lag_s=1.0):
     """Output-quality metrics of a command stream V (n, 6) against the true cue.
 
@@ -435,6 +476,12 @@ def evaluate(V, truth, fs, speed, n_classes=5, rest=None, lag_s=1.0):
         correct_pct=float(100 * np.mean(out_dir[cue] == want_dir[cue])) if cue.any() else np.nan,
         wrong_pct=float(100 * np.mean((out_dir[cue] != want_dir[cue]) & (out_dir[cue] != 0)))
         if cue.any() else np.nan,
+        # time the arm moves at all during cues, and how much of that movement
+        # goes the cued way. Standing still can't fake either of these
+        # (it can fake NRMSE, which rewards a still arm).
+        cue_moving_pct=float(100 * np.mean(out_dir[cue] != 0)) if cue.any() else np.nan,
+        dir_precision=float(np.mean(out_dir[cue][out_dir[cue] != 0] == want_dir[cue][out_dir[cue] != 0]))
+        if cue.any() and (out_dir[cue] != 0).any() else np.nan,
         rest_moving_pct=float(100 * np.mean(moving[is_rest])) if is_rest.any() else np.nan,
         false_starts_per_min=float(np.sum(is_rest[onsets]) / rest_min) if rest_min > 0 else np.nan,
         direction_switches_per_min=float(np.sum(np.diff(out_dir) != 0) / (len(V) * dt / 60.0)),

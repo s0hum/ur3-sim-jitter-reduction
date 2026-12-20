@@ -1,0 +1,937 @@
+{
+ "subject": 38,
+ "source": "twin",
+ "runs": [
+  12,
+  14
+ ],
+ "seeds": [
+  0
+ ],
+ "closed_loop": {
+  "raw": {
+   "measured": {
+    "tracking_nrmse": [
+     0.9400283913562351,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     108.58826073271851,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -3.110106691941156,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -17.34015448995249,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     4.129177377892031,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     37.30719794344473,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     41.436375321336754,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.1695250659630607,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     38.422764227642276,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     11.707317073170731,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     30.06303539679974,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     14.78907386455471,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     1.24,
+     0.0,
+     1
+    ],
+    "cues_reached_pct": [
+     16.666666666666668,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     0.0,
+     0.0,
+     1
+    ]
+   },
+   "commanded": {
+    "tracking_nrmse": [
+     0.9417571567638289,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     143.89047222256013,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -3.1899631887024245,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -17.849211282465497,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     4.129177377892031,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     37.30719794344473,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     41.436375321336754,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.1695250659630607,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     38.422764227642276,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     11.707317073170731,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     30.06303539679974,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     14.78907386455471,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     1.24,
+     0.0,
+     1
+    ],
+    "cues_reached_pct": [
+     16.666666666666668,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     NaN,
+     NaN,
+     1
+    ]
+   }
+  },
+  "reduced": {
+   "measured": {
+    "tracking_nrmse": [
+     0.8804966728862379,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     25.803755044136132,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -2.0519101683945147,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -13.053291199684326,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     1.429948586118252,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     25.658740359897173,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     27.088688946015424,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.10067873303167421,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     30.439024390243905,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     5.365853658536587,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     12.12219169225796,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     5.333764344593502,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     3.1100000000000003,
+     0.0,
+     1
+    ],
+    "cues_reached_pct": [
+     6.666666666666667,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     0.0,
+     0.0,
+     1
+    ]
+   },
+   "commanded": {
+    "tracking_nrmse": [
+     0.8805843803228477,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     34.19587463730274,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -2.0409048864783506,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -13.3373264275119,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     1.4460154241645244,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     25.77120822622108,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     27.217223650385606,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.10135135135135136,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     30.487804878048784,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     5.365853658536587,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     12.12219169225796,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     5.333764344593502,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     3.09,
+     0.0,
+     1
+    ],
+    "cues_reached_pct": [
+     6.666666666666667,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     NaN,
+     NaN,
+     1
+    ]
+   }
+  },
+  "learned": {
+   "measured": {
+    "tracking_nrmse": [
+     0.7299782609798171,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     4.99003993341841,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -1.6096884766495636,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -8.535999111275093,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     0.0,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     1.0282776349614395,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     1.0282776349614395,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.0,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     2.991869918699187,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     0.9756097560975611,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     1.454663003070955,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     0.0,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     NaN,
+     NaN,
+     1
+    ],
+    "cues_reached_pct": [
+     0.0,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     0.0,
+     0.0,
+     1
+    ]
+   },
+   "commanded": {
+    "tracking_nrmse": [
+     0.7299772182912111,
+     0.0,
+     1
+    ],
+    "rms_jerk": [
+     6.614763499250438,
+     0.0,
+     1
+    ],
+    "sparc": [
+     -1.6109841490979182,
+     0.0,
+     1
+    ],
+    "ldlj": [
+     -8.61888855816623,
+     0.0,
+     1
+    ],
+    "correct_pct": [
+     0.0,
+     0.0,
+     1
+    ],
+    "wrong_pct": [
+     1.0282776349614395,
+     0.0,
+     1
+    ],
+    "cue_moving_pct": [
+     1.0282776349614395,
+     0.0,
+     1
+    ],
+    "dir_precision": [
+     0.0,
+     0.0,
+     1
+    ],
+    "rest_moving_pct": [
+     2.991869918699187,
+     0.0,
+     1
+    ],
+    "false_starts_per_min": [
+     0.9756097560975611,
+     0.0,
+     1
+    ],
+    "direction_switches_per_min": [
+     1.454663003070955,
+     0.0,
+     1
+    ],
+    "reversals_per_min": [
+     0.0,
+     0.0,
+     1
+    ],
+    "latency_s": [
+     NaN,
+     NaN,
+     1
+    ],
+    "cues_reached_pct": [
+     0.0,
+     0.0,
+     1
+    ],
+    "beyond_limits_pct": [
+     NaN,
+     NaN,
+     1
+    ]
+   }
+  }
+ },
+ "offline_replay": {
+  "raw decoder output (no mitigation)": {
+   "tracking_nrmse": [
+    0.9404382188071418,
+    0.0,
+    1
+   ],
+   "rms_jerk": [
+    116.79856442874102,
+    0.0,
+    1
+   ],
+   "sparc": [
+    -3.113407510396474,
+    0.0,
+    1
+   ],
+   "ldlj": [
+    -17.33594922897947,
+    0.0,
+    1
+   ],
+   "correct_pct": [
+    4.127850947638933,
+    0.0,
+    1
+   ],
+   "wrong_pct": [
+    37.31127529714102,
+    0.0,
+    1
+   ],
+   "cue_moving_pct": [
+    41.439126244779956,
+    0.0,
+    1
+   ],
+   "dir_precision": [
+    0.1695250659630607,
+    0.0,
+    1
+   ],
+   "rest_moving_pct": [
+    38.422764227642276,
+    0.0,
+    1
+   ],
+   "false_starts_per_min": [
+    11.707317073170731,
+    0.0,
+    1
+   ],
+   "direction_switches_per_min": [
+    30.058177117000643,
+    0.0,
+    1
+   ],
+   "reversals_per_min": [
+    14.78668390433096,
+    0.0,
+    1
+   ],
+   "latency_s": [
+    1.24,
+    0.0,
+    1
+   ],
+   "cues_reached_pct": [
+    16.666666666666668,
+    0.0,
+    1
+   ],
+   "beyond_limits_pct": [
+    NaN,
+    NaN,
+    1
+   ]
+  },
+  "Butterworth command reducer only": {
+   "tracking_nrmse": [
+    0.9107838783227211,
+    0.0,
+    1
+   ],
+   "rms_jerk": [
+    2.617720310506753,
+    0.0,
+    1
+   ],
+   "sparc": [
+    -2.2927649797596805,
+    0.0,
+    1
+   ],
+   "ldlj": [
+    -11.746921467988027,
+    0.0,
+    1
+   ],
+   "correct_pct": [
+    3.8066174108576933,
+    0.0,
+    1
+   ],
+   "wrong_pct": [
+    33.793768069386445,
+    0.0,
+    1
+   ],
+   "cue_moving_pct": [
+    37.600385480244135,
+    0.0,
+    1
+   ],
+   "dir_precision": [
+    0.16977077363896848,
+    0.0,
+    1
+   ],
+   "rest_moving_pct": [
+    35.1219512195122,
+    0.0,
+    1
+   ],
+   "false_starts_per_min": [
+    15.609756097560977,
+    0.0,
+    1
+   ],
+   "direction_switches_per_min": [
+    34.66386554621848,
+    0.0,
+    1
+   ],
+   "reversals_per_min": [
+    12.362637362637361,
+    0.0,
+    1
+   ],
+   "latency_s": [
+    1.58,
+    0.0,
+    1
+   ],
+   "cues_reached_pct": [
+    16.666666666666668,
+    0.0,
+    1
+   ],
+   "beyond_limits_pct": [
+    NaN,
+    NaN,
+    1
+   ]
+  },
+  "learned: command history only": {
+   "tracking_nrmse": [
+    0.7089497733902836,
+    0.0,
+    1
+   ],
+   "rms_jerk": [
+    0.06817503618152114,
+    0.0,
+    1
+   ],
+   "sparc": [
+    -1.9219506200331038,
+    0.0,
+    1
+   ],
+   "ldlj": [
+    -8.957408929317479,
+    0.0,
+    1
+   ],
+   "correct_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "wrong_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "cue_moving_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "dir_precision": [
+    NaN,
+    NaN,
+    1
+   ],
+   "rest_moving_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "false_starts_per_min": [
+    0.0,
+    0.0,
+    1
+   ],
+   "direction_switches_per_min": [
+    0.0,
+    0.0,
+    1
+   ],
+   "reversals_per_min": [
+    0.0,
+    0.0,
+    1
+   ],
+   "latency_s": [
+    NaN,
+    NaN,
+    1
+   ],
+   "cues_reached_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "beyond_limits_pct": [
+    NaN,
+    NaN,
+    1
+   ]
+  },
+  "learned: decoder probs only": {
+   "tracking_nrmse": [
+    0.7260319592145661,
+    0.0,
+    1
+   ],
+   "rms_jerk": [
+    0.08509839217143693,
+    0.0,
+    1
+   ],
+   "sparc": [
+    -2.266423284221549,
+    0.0,
+    1
+   ],
+   "ldlj": [
+    -8.20923764292465,
+    0.0,
+    1
+   ],
+   "correct_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "wrong_pct": [
+    3.3729521362030197,
+    0.0,
+    1
+   ],
+   "cue_moving_pct": [
+    3.3729521362030197,
+    0.0,
+    1
+   ],
+   "dir_precision": [
+    0.0,
+    0.0,
+    1
+   ],
+   "rest_moving_pct": [
+    3.398373983739837,
+    0.0,
+    1
+   ],
+   "false_starts_per_min": [
+    1.4634146341463417,
+    0.0,
+    1
+   ],
+   "direction_switches_per_min": [
+    1.9392372333548802,
+    0.0,
+    1
+   ],
+   "reversals_per_min": [
+    0.0,
+    0.0,
+    1
+   ],
+   "latency_s": [
+    NaN,
+    NaN,
+    1
+   ],
+   "cues_reached_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "beyond_limits_pct": [
+    NaN,
+    NaN,
+    1
+   ]
+  },
+  "learned: probs + command (deployed)": {
+   "tracking_nrmse": [
+    0.761400488628293,
+    0.0,
+    1
+   ],
+   "rms_jerk": [
+    0.17230474944754426,
+    0.0,
+    1
+   ],
+   "sparc": [
+    -1.7812344983777217,
+    0.0,
+    1
+   ],
+   "ldlj": [
+    -8.109367309937063,
+    0.0,
+    1
+   ],
+   "correct_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "wrong_pct": [
+    4.834564728557662,
+    0.0,
+    1
+   ],
+   "cue_moving_pct": [
+    4.834564728557662,
+    0.0,
+    1
+   ],
+   "dir_precision": [
+    0.0,
+    0.0,
+    1
+   ],
+   "rest_moving_pct": [
+    13.235772357723578,
+    0.0,
+    1
+   ],
+   "false_starts_per_min": [
+    3.414634146341464,
+    0.0,
+    1
+   ],
+   "direction_switches_per_min": [
+    5.817711700064641,
+    0.0,
+    1
+   ],
+   "reversals_per_min": [
+    0.0,
+    0.0,
+    1
+   ],
+   "latency_s": [
+    NaN,
+    NaN,
+    1
+   ],
+   "cues_reached_pct": [
+    0.0,
+    0.0,
+    1
+   ],
+   "beyond_limits_pct": [
+    NaN,
+    NaN,
+    1
+   ]
+  }
+ },
+ "arm_test": {
+  "delay_s": 0.0,
+  "tau_s": 0.01,
+  "r2": 0.9999080791635107
+ },
+ "sessions": [
+  "20261219-212401_test_raw_R12_s0",
+  "20261219-212401_test_raw_R14_s0",
+  "20261219-212401_test_reduced_R12_s0",
+  "20261219-212402_test_learned_R12_s0",
+  "20261219-212402_test_reduced_R14_s0",
+  "20261219-212403_test_learned_R14_s0"
+ ],
+ "mitigator": {
+  "source": "twin",
+  "runs": [
+   1,
+   4,
+   6,
+   8,
+   10
+  ],
+  "seeds": [
+   0
+  ],
+  "n_sessions": 5,
+  "output": {
+   "mode": "hard",
+   "threshold": 0.6,
+   "cutoff_frac": 0.15,
+   "order": 2,
+   "speed": 0.3,
+   "cutoff_hz": 0.3,
+   "wn": 0.012
+  },
+  "cv": {
+   "probs + command": {
+    "C": 0.001,
+    "class_weight": "balanced",
+    "oof_log_loss": 2.506145129471024,
+    "oof_balanced_acc": 0.3366002037550864,
+    "n_features": 49,
+    "n_samples": 28395
+   },
+   "probsonly": {
+    "C": 0.001,
+    "class_weight": "balanced",
+    "oof_log_loss": 2.4486548887087984,
+    "oof_balanced_acc": 0.31413111973084895,
+    "n_features": 25,
+    "n_samples": 28395
+   },
+   "cmdonly": {
+    "C": 0.1,
+    "class_weight": "balanced",
+    "oof_log_loss": 1.9248537996980635,
+    "oof_balanced_acc": 0.30217320022163635,
+    "n_features": 24,
+    "n_samples": 28395
+   }
+  },
+  "arm": {
+   "delay_s": 0.0,
+   "tau_s": 0.01,
+   "r2": 0.9999050705789121
+  }
+ },
+ "created": "2026-12-19T21:24:08",
+ "git_commit": "3e98bcb+dirty"
+}

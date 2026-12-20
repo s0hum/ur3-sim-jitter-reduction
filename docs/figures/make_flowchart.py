@@ -59,7 +59,7 @@ def text(x, y, s, size=16, bold=False, italic=False, anchor='middle', color='#22
 # top: dataset
 box('data', 40, 30, 1220, 100, 'data',
     'Public EEG data: PhysioNet EEG Motor Movement/Imagery Database (v1.0.0)',
-    'Subject S001 · 14 runs · 64 channels recorded, 21 sensorimotor channels used (FC, C, CP) · 160 Hz',
+    'S001 shown (all 106 usable subjects in the twin study) · 64 ch recorded, 21 sensorimotor used (FC, C, CP) · 160 Hz',
     'Task = executed movement · cues: left fist, right fist, both fists, both feet, rest (T0)')
 
 LC, RC = LX + LW / 2, RX + RW / 2
@@ -87,10 +87,10 @@ R[4] = box('r4', RX, row_y(4), RW, ROWH, 'reduce', '4. Decision filter  (trained
 R[5] = box('r5', RX, row_y(5), RW, ROWH, 'live', '5. Command mapper',
            'top class → joint velocity 0.3 rad/s, republished at 50 Hz',
            'left/right → base pan ± · fists/feet → shoulder lift ± · rest → 0')
-R[6] = box('r6', RX, row_y(6), RW, ROWH, 'noise', '6. Jitter injector  (seeded, 50 Hz)',
-           'Gaussian σ = 0.03 rad/s · tremor 0.05 rad/s at 5 Hz',
-           'spurious 6 /min × 0.25 s at 0.3 rad/s · 5 % dropped (hold last)')
-R[7] = box('r7', RX, row_y(7), RW, ROWH, 'reduce', '7. Command reducer  (trained)',
+R[6] = box('r6', RX, row_y(6), RW, ROWH, 'reduce', '6. Learned mitigator  (learned condition; replaces 4 + 7)',
+           'logistic regression: decoder-prob + command history → cued class',
+           'hard output (p ≥ 0.4) → low-pass 0.30 Hz = 0.15 × decision Nyquist')
+R[7] = box('r7', RX, row_y(7), RW, ROWH, 'reduce', '7. Command reducer  (trained, Butterworth condition)',
            'direction gate 0 s (selected = off) → 2nd-order Butterworth low-pass',
            'fc = 0.35 × decision Nyquist (2 Hz) = 0.70 Hz  (Wn = 0.028)')
 R[8] = box('r8', RX, row_y(8), RW, ROWH, 'robot', '8. Simulated UR3 arm',
@@ -113,14 +113,14 @@ L[4] = box('l4', LX, row_y(4), LW, ROWH, 'train', 'Out-of-fold decoding',
            'by a CSP + LDA refit without it (+ guard gap)')
 L[5] = box('l5', LX, row_y(5), LW, ROWH, 'train', 'Offline simulation of full chain',
            'jitter_core.py: same code as the ROS 2 nodes',
-           'same injected jitter, training seeds 1000 + run')
+           'real out-of-fold decoder output · nothing injected')
 tune_h = 2 * ROWH + GAP
 L[6] = box('l6', LX, row_y(6), LW, tune_h, 'train', 'Tune reducer (coordinate search)',
            'α ∈ {0.2 … 1.0}, threshold ∈ {0 … 0.6}, dwell ∈ {1 … 6}',
            'gate ∈ {0 … 0.4 s}, cutoff ∈ {0.15 … 1.0} × 2 Hz',
-           'cost = NRMSE + 0.15·log₁₀(jerk / jerk_jittered)',
-           '+ 0.15·log₁₀(reversals / reversals_jittered)',
-           's.t. correct-direction time ≥ 0.8 × raw decoder',
+           'cost = NRMSE + 0.15·log₁₀(jerk / jerk_raw)',
+           '+ 0.15·log₁₀(reversals / reversals_raw)',
+           's.t. correct-dir time and cue movement ≥ 0.8 × raw',
            'selected: α 0.5 · thr 0.4 · dwell 1 · gate 0 s · fc 0.70 Hz')
 
 arrow([(LC, 194), (LC, row_y(2))])
@@ -138,21 +138,21 @@ arrow([(LX + LW, y7), (RX, y7)], 'dashed', 'gate, fc', (570, y7 - 8))
 
 # evaluation
 EY = row_y(8) + ROWH + 58
-box('eval', 40, EY, 1220, 100, 'eval', 'Evaluation on held-out runs 11 + 13 (mean ± sd over seeds)',
-    'clean reference (no jitter, no filter, 1 pass)  +  4 jittered conditions × 10 matched seeds:',
-    'jittered, no reduction  ·  decision filter only  ·  command reducer only  ·  both stages')
+box('eval', 40, EY, 1220, 100, 'eval', 'Evaluation on held-out runs 11 + 13  (real decoder output, deterministic replay)',
+    'raw decoder (no mitigation)  ·  decision filter only  ·  command reducer only  ·  both (Butterworth)  ·  learned',
+    'S001 closed loop in Gazebo  ·  106 subjects in the Gazebo-fitted offline twin (subject = unit)')
 # metrics are computed on the commanded velocity that leaves step 7 (what the controller receives)
 arrow([(RX + RW, y7), (LANE, y7), (LANE, EY)], 'solid',
-      'metrics use commanded velocity', (LANE - 10, EY - 12), 'end')
+      'commanded velocity', (LANE - 10, EY - 12), 'end')
 # arm state not used yet
-arrow([(RC, row_y(8) + ROWH), (RC, EY)], 'dotted',
-      '/joint_states (planned)', (RC - 10, EY - 12), 'end')
+arrow([(RC, row_y(8) + ROWH), (RC, EY)], 'solid',
+      '/joint_states (measured)', (RC - 10, EY - 12), 'end')
 
 MY = EY + 100 + 45
 MW = 390
 metrics = [
     ('Smoothness', 'SPARC, log dimensionless jerk (LDLJ)', 'per cue (+1 s lag) · RMS jerk (rad/s³)'),
-    ('Task performance', 'tracking error (NRMSE) on intended', 'velocity · correct- / wrong-direction %'),
+    ('Task performance', 'correct-direction %, direction precision,', 'wrong-direction %, NRMSE (secondary)'),
     ('Stability and delay', 'false starts /min, direction reversals', '/min, latency to first correct move (s)'),
 ]
 for i, (t, a, b) in enumerate(metrics):
@@ -163,7 +163,7 @@ for i, (t, a, b) in enumerate(metrics):
 # rates + legend
 NY = MY + 100 + 32
 text(650, NY, 'Rates (Nyquist): EEG 160 Hz (80 Hz) · decisions 4 Hz (2 Hz) · commands 50 Hz (25 Hz). '
-     'Tremor is injected at the command level because 5 Hz > decision Nyquist.',
+     'No synthetic jitter: the only jitter is the real decoder\'s output.',
      14, italic=True, color='#444')
 LY = NY + 30
 
@@ -206,13 +206,8 @@ def svg():
     o.append(f'<path d="M 430,{LY + 12} L 480,{LY + 12}" stroke="#444" stroke-width="2" '
              f'stroke-dasharray="7 5" marker-end="url(#ah)"/>')
     t(490, LY + 18, 'trained model / parameters', 15, anchor='start', color='#333')
-    o.append(f'<path d="M 700,{LY + 12} L 750,{LY + 12}" stroke="#888" stroke-width="2" '
-             f'stroke-dasharray="2 5" marker-end="url(#ah)"/>')
-    t(760, LY + 18, 'planned', 15, anchor='start', color='#333')
-    o.append(f'<rect x="870" y="{LY}" width="44" height="24" rx="5" fill="#FBE9E2" stroke="#B4532A" stroke-width="2"/>')
-    t(924, LY + 18, 'noise added on purpose', 15, anchor='start', color='#333')
-    o.append(f'<rect x="1105" y="{LY}" width="44" height="24" rx="5" fill="#F1F1EC" stroke="#6B6B5E" stroke-width="2"/>')
-    t(1159, LY + 18, 'offline only', 15, anchor='start', color='#333')
+    o.append(f'<rect x="760" y="{LY}" width="44" height="24" rx="5" fill="#F1F1EC" stroke="#6B6B5E" stroke-width="2"/>')
+    t(814, LY + 18, 'offline only', 15, anchor='start', color='#333')
     o.append('</svg>')
     (OUT / 'Figure1_methods_flowchart.svg').write_text('\n'.join(o), encoding='utf-8')
 
@@ -313,9 +308,7 @@ def pptx():
 
     swatch(40, 'reduce'); leg_text(90, 'trained; active only in reduction conditions', 330)
     leg_line(430, 'dashed'); leg_text(486, 'trained model / parameters', 210)
-    leg_line(700, 'dotted'); leg_text(756, 'planned', 100)
-    swatch(870, 'noise'); leg_text(920, 'noise added on purpose', 180)
-    swatch(1105, 'train'); leg_text(1155, 'offline only', 120)
+    swatch(760, 'train'); leg_text(810, 'offline only', 120)
 
     notes = sl.notes_slide.notes_text_frame
     notes.text = ('Figure 1. Methods overview. All values come from the code defaults and '

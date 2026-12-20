@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Terminal 2: drive the arm from REAL EEG (PhysioNet replay) instead of fake_decoder.
+# Terminal 2: drive the arm from REAL EEG (PhysioNet EEGMMIDB replay).
 #   eeg_decoder -> jitter_filter -> command_mapper
 # left/right fist -> base rotates, both fists -> arm up, both feet -> arm down
 # Usage:

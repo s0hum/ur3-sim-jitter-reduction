@@ -13,18 +13,24 @@ What it does
      runs are not touched until step 4.
   2. Simulate the whole chain offline at the real rates, using the SAME code
      as the ROS nodes (bci_pipeline.jitter_core):
-        decoder -> DecisionFilter -> mapper (50 Hz) -> JitterInjector -> JitterReducer
+        decoder -> DecisionFilter -> mapper (50 Hz) -> JitterReducer
+     NO synthetic jitter is injected (pipeline v3). The jitter being reduced
+     is the real decoder's: wrong classes, class flicker, false activations
+     during T0 rest, late onsets - all from PhysioNet EEGMMIDB EEG.
   3. Tune DecisionFilter (alpha, threshold, dwell_k) and JitterReducer
      (gate_s, cutoff_frac) by coordinate search, minimising
         cost = tracking NRMSE
-             + w_jerk    * log10(RMS jerk          / same for the unreduced jittered stream)
-             + w_flicker * log10(reversals/min + 1 / same for the unreduced jittered stream)
-     subject to: correct-direction time >= min_correct x the raw decoder's.
+             + w_jerk    * log10(RMS jerk          / same for the raw decoder stream)
+             + w_flicker * log10(reversals/min + 1 / same for the raw decoder stream)
+     subject to: correct-direction time >= min_correct x the raw decoder's
+             AND movement during cues >= min_move x the raw decoder's
+     (the second limit stops the search from "winning" by keeping the arm still).
      The reducer cutoff is a fraction of the DECISION Nyquist (2 Hz at 4 Hz
      decisions) and is designed against the COMMAND Nyquist (25 Hz at 50 Hz),
      so the trained value stays valid if either rate changes.
   4. Evaluate on the held-out test runs (decoder trained on all training runs)
-     with fresh injection seeds: clean / jittered / each stage / both.
+     (decoder trained on all training runs): raw decoder / each stage / both.
+     The replay is deterministic, so there are no seeds.
      SPARC and LDLJ are reported but never optimised, so they are an honest
      check rather than a target.
 
@@ -43,10 +49,11 @@ import numpy as np
 from bci_pipeline.eeg_common import (CLASSES, DEFAULT_DATA_DIR, DEFAULT_MODEL_DIR,
                                      label_timeline, load_run, make_sos,
                                      stream_decisions)
-from bci_pipeline.jitter_core import (CMD_HZ, DECISION_HZ, INJECTION_DEFAULTS,
-                                      REDUCER_DEFAULTS, DecisionFilter,
-                                      JitterInjector, JitterReducer,
-                                      class_to_velocity, evaluate,
+from bci_pipeline.jitter_core import (CMD_HZ, DECISION_HZ, MIN_CORRECT, MIN_MOVE,
+                                      REDUCER_DEFAULTS, feasible, limits_str,
+                                      objective_cost, tuning_limits,
+                                      DecisionFilter, JitterReducer,
+                                      class_to_velocity, evaluate, provenance,
                                       rates_summary)
 from bci_pipeline.train_decoder import balance_rest, build_pipeline
 
@@ -55,14 +62,14 @@ SEARCH_DECISION = dict(alpha=[0.2, 0.3, 0.4, 0.5, 0.7, 1.0],
                        dwell_k=[1, 2, 3, 4, 6])
 SEARCH_REDUCER = dict(gate_s=[0.0, 0.1, 0.2, 0.3, 0.4],
                       cutoff_frac=[0.15, 0.25, 0.35, 0.5, 0.75, 1.0])
-CONDITIONS = {                       # name: (inject, stages)
-    'clean (no jitter, no filter)': (False, ()),
-    'jittered (no reduction)': (True, ()),
-    'decision filter only': (True, ('decision',)),
-    'command reducer only': (True, ('command',)),
-    'reduced (both stages)': (True, ('decision', 'command')),
+CONDITIONS = {                       # name: stages (all on the REAL decoder output)
+    'raw decoder (no reduction)': (),
+    'decision filter only': ('decision',),
+    'command reducer only': ('command',),
+    'reduced (both stages)': ('decision', 'command'),
 }
 METRICS = ['tracking_nrmse', 'rms_jerk', 'sparc', 'ldlj', 'correct_pct', 'wrong_pct',
+           'cue_moving_pct', 'dir_precision',
            'rest_moving_pct', 'false_starts_per_min', 'direction_switches_per_min',
            'reversals_per_min', 'latency_s']
 
@@ -95,8 +102,8 @@ def windows_with_ends(data_dir, subject, run, cfg, sos):
     return X, L, G + run * 1_000_000, E, x.shape[1]
 
 
-def simulate(stream, dec, red, inj, seed, stages, inject, cmd_hz, decision_hz, speed):
-    """Offline twin of decoder -> filter -> mapper -> injector -> reducer."""
+def simulate(stream, dec, red, stages, cmd_hz, decision_hz, speed):
+    """Offline twin of decoder -> filter -> mapper -> reducer (real decoder output)."""
     n_cls = stream['probs'].shape[1]
     df = DecisionFilter(**dec) if 'decision' in stages else DecisionFilter('none')
     filt = np.array([df.step(p) for p in stream['probs']])
@@ -105,28 +112,21 @@ def simulate(stream, dec, red, inj, seed, stages, inject, cmd_hz, decision_hz, s
     V = np.zeros((len(idx), 6))
     have = idx >= 0
     V[have] = table[np.argmax(filt[idx[have]], axis=1)]
-    if inject:
-        V = JitterInjector(cmd_hz=cmd_hz, **dict(inj, seed=seed, speed=speed)).process_block(V)
     if 'command' in stages:
         V = JitterReducer(cmd_hz=cmd_hz, decision_hz=decision_hz,
                           **dict(red, speed=speed)).process_block(V)
     return V
 
 
-def score(streams, dec, red, inj, seeds, stages, inject, args, refs=None):
+def score(streams, dec, red, stages, args, refs=None):
     out = []
-    for s, seed in zip(streams, seeds):
-        V = simulate(s, dec, red, inj, seed, stages, inject, args.cmd_hz, args.decision_hz,
-                     args.speed)
+    for s in streams:
+        V = simulate(s, dec, red, stages, args.cmd_hz, args.decision_hz, args.speed)
         m = evaluate(V, s['truth_cmd'], args.cmd_hz, args.speed, n_classes=len(CLASSES))
         out.append(m)
     agg = {k: float(np.nanmean([m[k] for m in out])) for k in out[0]}
     if refs is not None:
-        jerk = np.mean([np.log10(m['rms_jerk'] / r['rms_jerk']) for m, r in zip(out, refs)])
-        flick = np.mean([np.log10((m['reversals_per_min'] + 1) / (r['reversals_per_min'] + 1))
-                         for m, r in zip(out, refs)])
-        agg['cost'] = (agg['tracking_nrmse'] + args.w_jerk * float(jerk)
-                       + args.w_flicker * float(flick))
+        agg['cost'] = objective_cost(agg, refs, out, args.w_jerk, args.w_flicker)
     return agg
 
 
@@ -137,18 +137,26 @@ def grid(space):
         yield dict(zip(keys, vals))
 
 
-def search(label, space, fixed, make, streams, seeds, refs, min_correct, args):
+def search(label, space, fixed, make, streams, refs, limits, args):
     best, best_cost, n_ok = None, np.inf, 0
+    fallback = None                     # most correct-direction setting, if none is feasible
     for cand in grid(space):
         dec, red = make(dict(fixed, **cand))
-        m = score(streams, dec, red, args.inj, seeds, ('decision', 'command'), True, args, refs)
-        if m['correct_pct'] < min_correct:
+        m = score(streams, dec, red, ('decision', 'command'), args, refs)
+        if fallback is None or m['correct_pct'] > fallback[1]['correct_pct']:
+            fallback = (cand, m)
+        if not feasible(m, limits):
             continue
         n_ok += 1
         if m['cost'] < best_cost:
             best, best_cost, best_m = cand, m['cost'], m
     if best is None:
-        raise RuntimeError(f'{label}: no setting met the correct-direction constraint')
+        # Weak decoders: no setting meets the limits. Don't crash the
+        # subject; take the setting that keeps the most correct-direction time.
+        best, best_m = fallback
+        best_cost = best_m.get('cost', np.nan)
+        print(f'  WARNING {label}: no setting met {limits_str(limits)}; '
+              f'using the one that keeps the most ({best_m["correct_pct"]:.1f}%)')
     print(f'  {label}: {best}  cost {best_cost:.3f}  (nrmse {best_m["tracking_nrmse"]:.3f}, '
           f'jerk {best_m["rms_jerk"]:.1f}, correct {best_m["correct_pct"]:.1f}%; '
           f'{n_ok} settings feasible)')
@@ -173,15 +181,11 @@ def main():
                     help='weight of log10 direction-reversal ratio (decoder flicker)')
     ap.add_argument('--blocks', type=int, default=4,
                     help='contiguous blocks per run for out-of-fold decoding')
-    ap.add_argument('--min-correct', type=float, default=0.8,
+    ap.add_argument('--min-move', type=float, default=MIN_MOVE,
+                    help='keep >= this x the raw decoder\'s movement during cues')
+    ap.add_argument('--min-correct', type=float, default=MIN_CORRECT,
                     help='keep >= this fraction of the raw decoder\'s correct-direction time')
-    ap.add_argument('--eval-seeds', type=int, default=10)
-    for k, v in INJECTION_DEFAULTS.items():
-        if k not in ('seed', 'speed'):
-            ap.add_argument('--' + k.replace('_', '-'), type=float, default=v,
-                            help=f'injection {k} (default {v})')
     args = ap.parse_args()
-    args.inj = {k: getattr(args, k) for k in INJECTION_DEFAULTS if k not in ('seed', 'speed')}
 
     import mne
     mne.set_log_level('ERROR')
@@ -199,7 +203,7 @@ def main():
     print(f'rates: EEG {rates["eeg_hz"]:.0f} Hz (Nyquist {rates["eeg_nyquist"]:.0f}) | '
           f'decisions {args.decision_hz:g} Hz (Nyquist {rates["decision_nyquist"]:g}) | '
           f'commands {args.cmd_hz:g} Hz (Nyquist {rates["cmd_nyquist"]:g})')
-    print(f'injection: {args.inj}')
+    print('jitter source: REAL decoder output on PhysioNet EEG (no synthetic injection)')
 
     # 1. out-of-fold decoder streams on the training runs ------------------
     print(f'\n[1] blocked {args.blocks}-fold out-of-fold decoder output on training runs')
@@ -236,17 +240,15 @@ def main():
         print(f'  R{r:02d}: decision accuracy {acc:.2f} (each block decoded by a model '
               f'that never saw it)')
         val_streams.append(s)
-    train_seeds = [1000 + s['run'] for s in val_streams]
-
-    # references for the cost: unreduced jittered jerk, raw correct-direction time
+    # references for the cost: the raw (unfiltered) real decoder stream
     refs = []
-    for s, seed in zip(val_streams, train_seeds):
-        V = simulate(s, {}, {}, args.inj, seed, (), True, args.cmd_hz, args.decision_hz, args.speed)
+    for s in val_streams:
+        V = simulate(s, {}, {}, (), args.cmd_hz, args.decision_hz, args.speed)
         refs.append(evaluate(V, s['truth_cmd'], args.cmd_hz, args.speed))
-    raw = score(val_streams, {}, {}, args.inj, train_seeds, (), False, args)
-    min_correct = args.min_correct * raw['correct_pct']
-    print(f'  raw decoder on validation: correct-direction {raw["correct_pct"]:.1f}% '
-          f'-> constraint >= {min_correct:.1f}%')
+    raw = score(val_streams, {}, {}, (), args)
+    limits = tuning_limits(raw, args.min_correct, args.min_move)
+    print(f'  raw decoder on validation: correct-direction {raw["correct_pct"]:.1f}%, moving '
+          f'{raw["cue_moving_pct"]:.1f}% of cue time -> constraint {limits_str(limits)}')
 
     # 2-3. coordinate search ------------------------------------------------
     print('\n[2] tuning (coordinate search, decision stage <-> command stage)')
@@ -254,37 +256,34 @@ def main():
     red = {k: REDUCER_DEFAULTS[k] for k in ('gate_s', 'cutoff_frac', 'order', 'deadband')}
     for it in range(2):
         dec = dict(dec, **search(f'pass {it + 1} decision filter', SEARCH_DECISION, {},
-                                 lambda p: (dict(dec, **p), red), val_streams, train_seeds,
-                                 refs, min_correct, args))
+                                 lambda p: (dict(dec, **p), red), val_streams,
+                                 refs, limits, args))
         red = dict(red, **search(f'pass {it + 1} command reducer', SEARCH_REDUCER, {},
-                                 lambda p: (dec, dict(red, **p)), val_streams, train_seeds,
-                                 refs, min_correct, args))
-    train_metrics = score(val_streams, dec, red, args.inj, train_seeds,
-                          ('decision', 'command'), True, args, refs)
+                                 lambda p: (dec, dict(red, **p)), val_streams,
+                                 refs, limits, args))
+    train_metrics = score(val_streams, dec, red, ('decision', 'command'), args, refs)
     reducer = JitterReducer(cmd_hz=args.cmd_hz, decision_hz=args.decision_hz,
                             **dict(red, speed=args.speed))
     print(f'  reducer: {reducer.describe()}')
 
     # 4. held-out evaluation ----------------------------------------------
     print(f'\n[3] held-out evaluation on runs {test_runs} '
-          f'({args.eval_seeds} injection seeds, decoder trained on all training runs)')
+          f'(real decoder output, decoder trained on all training runs)')
     test_streams = [make_stream(pipe, cfg, args.data_dir, args.subject, r, args.cmd_hz,
                                 args.decision_hz) for r in test_runs]
     for s in test_streams:
         print(f'  R{s["run"]:02d}: decision accuracy '
               f'{np.mean(np.argmax(s["probs"], 1) == s["truth_dec"]):.2f}')
     results = {}
-    for name, (inject, stages) in CONDITIONS.items():
-        per_seed = []
-        for k in range(args.eval_seeds if inject else 1):
-            seeds = [k * 100 + s['run'] for s in test_streams]
-            per_seed.append(score(test_streams, dec, red, args.inj, seeds, stages, inject, args))
-        results[name] = {m: dict(mean=float(np.mean([p[m] for p in per_seed])),
-                                 sd=float(np.std([p[m] for p in per_seed])))
+    for name, stages in CONDITIONS.items():
+        per_run = [score([s], dec, red, stages, args) for s in test_streams]
+        results[name] = {m: dict(mean=float(np.nanmean([p[m] for p in per_run])),
+                                 sd=float(np.nanstd([p[m] for p in per_run])))
                          for m in METRICS}
     print_table(results)
 
     params = dict(
+        **provenance(),
         subject=args.subject, decoder_model=model_path.name, classes=CLASSES,
         trained_on=dict(dataset='PhysioNet EEGMMIDB v1.0.0', train_runs=train_runs,
                         validation='blocked out-of-fold decoder output on train runs (4 blocks/run, guard gap)',
@@ -294,9 +293,8 @@ def main():
         reducer=dict(red, speed=args.speed, cutoff_hz=reducer.cutoff_hz, wn=reducer.wn,
                      note='cutoff_frac is a fraction of the decision Nyquist; wn is '
                           'cutoff_hz / command Nyquist'),
-        injection=dict(args.inj, seed=0, speed=args.speed),
         objective=dict(w_jerk=args.w_jerk, w_flicker=args.w_flicker,
-                       min_correct=args.min_correct, blocks=args.blocks,
+                       min_correct=args.min_correct, min_move=args.min_move, blocks=args.blocks,
                        validation_metrics=train_metrics),
         heldout_eval=results,
     )
@@ -328,20 +326,20 @@ def write_report(res_dir, params, test_streams, dec, red, args):
         f'Decoder: `{params["decoder_model"]}` (5-class CSP+LDA). Reducer trained on '
         f'blocked out-of-fold decoder output (4 blocks per run, guard gap) from runs {params["trained_on"]["train_runs"]}; '
         f'evaluated on held-out runs {params["trained_on"]["test_runs"]} with '
-        f'{args.eval_seeds} fresh injection seeds (mean ± sd across seeds).', '',
+        'the real decoder output (mean ± sd across the held-out runs). No synthetic jitter '
+        'is injected anywhere: the jitter is the decoder\'s own errors on real EEG.', '',
         '## Rates and Nyquist', '',
         '| stream | rate | Nyquist |', '|---|---|---|',
         f'| EEG | {r["eeg_hz"]:g} Hz | {r["eeg_nyquist"]:g} Hz |',
         f'| decisions | {r["decision_hz"]:g} Hz | {r["decision_nyquist"]:g} Hz |',
         f'| commands | {r["cmd_hz"]:g} Hz | {r["cmd_nyquist"]:g} Hz |', '',
-        f'Tremor ({params["injection"]["tremor_hz"]:g} Hz) is injected at the command level '
-        f'because it is above the decision Nyquist. Reducer low-pass: {rd["cutoff_frac"]:g} × '
+        f'Reducer low-pass: {rd["cutoff_frac"]:g} × '
         f'decision Nyquist = {rd["cutoff_hz"]:.2f} Hz (Wn = {rd["wn"]:.3f} of the command Nyquist).', '',
         '## Trained parameters', '',
         f'- decision filter: `{json.dumps(params["decision_filter"])}`',
         f'- command reducer: gate {rd["gate_s"]:g} s, Butterworth order {rd["order"]} at '
         f'{rd["cutoff_hz"]:.2f} Hz',
-        f'- injection used for training/eval: `{json.dumps(params["injection"])}`', '',
+        f'- jitter source: `{params["jitter_source"]}` (synthetic jitter: no)', '',
         '## Held-out results', '',
         '| condition | tracking NRMSE ↓ | RMS jerk (rad/s³) ↓ | SPARC ↑ | LDLJ ↑ | correct dir % ↑ | '
         'wrong dir % ↓ | false starts/min ↓ | reversals/min ↓ | latency s ↓ |',
@@ -373,9 +371,8 @@ def plot_example(res_dir, subject, stream, dec, red, args):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    seed = stream['run']
-    V_j = simulate(stream, dec, red, args.inj, seed, (), True, args.cmd_hz, args.decision_hz, args.speed)
-    V_r = simulate(stream, dec, red, args.inj, seed, ('decision', 'command'), True,
+    V_j = simulate(stream, dec, red, (), args.cmd_hz, args.decision_hz, args.speed)
+    V_r = simulate(stream, dec, red, ('decision', 'command'),
                    args.cmd_hz, args.decision_hz, args.speed)
     ideal = np.stack([class_to_velocity(int(c), len(CLASSES), args.speed) for c in stream['truth_cmd']])
     t = stream['t_cmd']
@@ -383,7 +380,7 @@ def plot_example(res_dir, subject, stream, dec, red, args):
     fig, axes = plt.subplots(2, 1, figsize=(11, 5.5), sharex=True)
     for ax, j, name in zip(axes, (0, 1), ('shoulder pan (left / right)', 'shoulder lift (fists / feet)')):
         ax.plot(t[sel], ideal[sel, j], color='#9a9a9a', lw=2.2, label='cue (ideal)')
-        ax.plot(t[sel], V_j[sel, j], color='#d1495b', lw=0.8, alpha=0.85, label='jittered')
+        ax.plot(t[sel], V_j[sel, j], color='#d1495b', lw=0.8, alpha=0.85, label='raw decoder')
         ax.plot(t[sel], V_r[sel, j], color='#2e6fbb', lw=1.6, label='reduced')
         ax.set_ylabel('rad/s')
         ax.set_title(name, loc='left', fontsize=10)
