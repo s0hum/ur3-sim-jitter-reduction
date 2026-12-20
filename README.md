@@ -301,7 +301,7 @@ EEG data: Schalk, G., McFarland, D. J., Hinterberger, T., Birbaumer, N., & Wolpa
 ## Authors
 
 - **Sohum Gupta**: design, implementation, experiments
-- **Dr. Anirban Chakraborty** (Michigan State University): research mentor
+- **Anirban Chakraborty** (Michigan State University): research mentor
 
 ---
 
