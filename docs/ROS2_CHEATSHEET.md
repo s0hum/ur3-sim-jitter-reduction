@@ -1,6 +1,6 @@
-# ROS 2 cheatsheet (commands used in this project)
+# ROS 2 command reference
 
-## Concepts in one line each
+## Concepts
 - **Node**: one running program (e.g. `jitter_filter`).
 - **Topic**: named channel nodes publish/subscribe on (e.g. `/bci/probs`).
 - **Message**: typed data on a topic (e.g. `std_msgs/Float32MultiArray`).

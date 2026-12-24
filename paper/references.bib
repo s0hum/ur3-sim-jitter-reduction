@@ -1,0 +1,543 @@
+% references.bib: EEG BCI -> simulated UR3 jitter project
+
+% ---------- Dataset ----------
+@article{schalk2004bci2000,
+  author  = {Schalk, Gerwin and McFarland, Dennis J. and Hinterberger, Thilo and Birbaumer, Niels and Wolpaw, Jonathan R.},
+  title   = {{BCI2000}: A General-Purpose Brain-Computer Interface ({BCI}) System},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2004},
+  volume  = {51},
+  number  = {6},
+  pages   = {1034--1043},
+  doi     = {10.1109/TBME.2004.827072}
+}
+
+@article{goldberger2000physionet,
+  author  = {Goldberger, Ary L. and Amaral, Luis A. N. and Glass, Leon and Hausdorff, Jeffrey M. and Ivanov, Plamen Ch. and Mark, Roger G. and Mietus, Joseph E. and Moody, George B. and Peng, Chung-Kang and Stanley, H. Eugene},
+  title   = {{PhysioBank}, {PhysioToolkit}, and {PhysioNet}: Components of a New Research Resource for Complex Physiologic Signals},
+  journal = {Circulation},
+  year    = {2000},
+  volume  = {101},
+  number  = {23},
+  pages   = {e215--e220},
+  doi     = {10.1161/01.CIR.101.23.e215}
+}
+
+@misc{eegmmidb,
+  author       = {Schalk, Gerwin and McFarland, Dennis J. and Hinterberger, Thilo and Birbaumer, Niels and Wolpaw, Jonathan R.},
+  title        = {{EEG} Motor Movement/Imagery Dataset (version 1.0.0)},
+  howpublished = {PhysioNet},
+  year         = {2009},
+  doi          = {10.13026/C28G6P},
+  url          = {https://physionet.org/content/eegmmidb/1.0.0/}
+}
+
+% ---------- Motion / smoothness metrics ----------
+@article{balasubramanian2012sparc,
+  author  = {Balasubramanian, Sivakumar and Melendez-Calderon, Alejandro and Burdet, Etienne},
+  title   = {A Robust and Sensitive Metric for Quantifying Movement Smoothness},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2012},
+  volume  = {59},
+  number  = {8},
+  pages   = {2126--2136},
+  doi     = {10.1109/TBME.2011.2179545}
+}
+
+@article{balasubramanian2015smoothness,
+  author  = {Balasubramanian, Sivakumar and Melendez-Calderon, Alejandro and Roby-Brami, Agnes and Burdet, Etienne},
+  title   = {On the Analysis of Movement Smoothness},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2015},
+  volume  = {12},
+  pages   = {112},
+  doi     = {10.1186/s12984-015-0090-9}
+}
+
+@article{hogan2009sensitivity,
+  author  = {Hogan, Neville and Sternad, Dagmar},
+  title   = {Sensitivity of Smoothness Measures to Movement Duration, Amplitude, and Arrests},
+  journal = {Journal of Motor Behavior},
+  year    = {2009},
+  volume  = {41},
+  number  = {6},
+  pages   = {529--534},
+  doi     = {10.3200/35-09-004-RC}
+}
+
+@article{mohamedrefai2021smoothness,
+  author  = {Mohamed Refai, Mohamed Irfan and Saes, Mique and Scheltinga, Bouke L. and van Kordelaar, Joost and Bussmann, Johannes B. J. and Veltink, Peter H. and Buurke, Jaap H. and Meskers, Carel G. M. and van Wegen, Erwin E. H. and Kwakkel, Gert and van Beijnum, Bert-Jan F.},
+  title   = {Smoothness Metrics for Reaching Performance after Stroke. Part 1: Which One to Choose?},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2021},
+  volume  = {18},
+  pages   = {154},
+  doi     = {10.1186/s12984-021-00949-6}
+}
+
+@article{saes2021smoothness,
+  author  = {Saes, Mique and Mohamed Refai, Mohamed Irfan and van Kordelaar, Joost and Scheltinga, Bouke L. and van Beijnum, Bert-Jan F. and Bussmann, Johannes B. J. and Buurke, Jaap H. and Veltink, Peter H. and Meskers, Carel G. M. and van Wegen, Erwin E. H. and Kwakkel, Gert},
+  title   = {Smoothness Metric during Reach-to-Grasp after Stroke: Part 2. Longitudinal Association with Motor Impairment},
+  journal = {Journal of NeuroEngineering and Rehabilitation},
+  year    = {2021},
+  volume  = {18},
+  pages   = {144},
+  doi     = {10.1186/s12984-021-00937-w}
+}
+
+% ---------- Decoder / signal processing ----------
+@article{ramoser2000csp,
+  author  = {Ramoser, Herbert and M{\"u}ller-Gerking, Johannes and Pfurtscheller, Gert},
+  title   = {Optimal Spatial Filtering of Single Trial {EEG} during Imagined Hand Movement},
+  journal = {IEEE Transactions on Rehabilitation Engineering},
+  year    = {2000},
+  volume  = {8},
+  number  = {4},
+  pages   = {441--446},
+  doi     = {10.1109/86.895946}
+}
+
+@article{barachant2012riemann,
+  author  = {Barachant, Alexandre and Bonnet, St{\'e}phane and Congedo, Marco and Jutten, Christian},
+  title   = {Multiclass Brain-Computer Interface Classification by {Riemannian} Geometry},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2012},
+  volume  = {59},
+  number  = {4},
+  pages   = {920--928},
+  doi     = {10.1109/TBME.2011.2172210}
+}
+
+@article{gramfort2013mne,
+  author  = {Gramfort, Alexandre and Luessi, Martin and Larson, Eric and Engemann, Denis A. and Strohmeier, Daniel and Brodbeck, Christian and Goj, Roman and Jas, Mainak and Brooks, Teon and Parkkonen, Lauri and H{\"a}m{\"a}l{\"a}inen, Matti},
+  title   = {{MEG} and {EEG} Data Analysis with {MNE-Python}},
+  journal = {Frontiers in Neuroscience},
+  year    = {2013},
+  volume  = {7},
+  pages   = {267},
+  doi     = {10.3389/fnins.2013.00267}
+}
+
+@article{pedregosa2011sklearn,
+  author  = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {Journal of Machine Learning Research},
+  year    = {2011},
+  volume  = {12},
+  pages   = {2825--2830}
+}
+
+% ---------- Related work ----------
+@misc{freer2020mindgrasp,
+  author        = {Freer, Daniel and Yang, Guang-Zhong},
+  title         = {{MIndGrasp}: A New Training and Testing Framework for Motor Imagery Based 3-Dimensional Assistive Robotic Control},
+  year          = {2020},
+  eprint        = {2003.00369},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.HC}
+}
+
+@article{song2022asynchronous,
+  author  = {Song, Minsu and Jeong, Hojun and Kim, Jongbum and Jang, Sung-Ho and Kim, Jonghyun},
+  title   = {An {EEG}-Based Asynchronous {MI-BCI} System to Reduce False Positives with a Small Number of Channels for Neurorehabilitation: A Pilot Study},
+  journal = {Frontiers in Neurorobotics},
+  year    = {2022},
+  volume  = {16},
+  pages   = {971547},
+  doi     = {10.3389/fnbot.2022.971547}
+}
+
+% ---------- Software ----------
+@article{macenski2022ros2,
+  author  = {Macenski, Steven and Foote, Tully and Gerkey, Brian and Lalancette, Chris and Woodall, William},
+  title   = {Robot Operating System 2: Design, Architecture, and Uses in the Wild},
+  journal = {Science Robotics},
+  year    = {2022},
+  volume  = {7},
+  number  = {66},
+  pages   = {eabm6074},
+  doi     = {10.1126/scirobotics.abm6074}
+}
+
+@misc{gazebo_harmonic,
+  author       = {{Open Robotics}},
+  title        = {Gazebo Harmonic},
+  howpublished = {\url{https://gazebosim.org}},
+  note         = {Simulator software}
+}
+
+@misc{ur3_ros2,
+  author       = {{Universal Robots}},
+  title        = {Universal Robots {ROS} 2 Description and Driver},
+  howpublished = {\url{https://github.com/UniversalRobots}},
+  note         = {Accessed 2026}
+}
+
+
+% ---------- Added for the paper draft (BCI background, statistics) ----------
+@article{wolpaw2002bci,
+  author  = {Wolpaw, Jonathan R. and Birbaumer, Niels and McFarland, Dennis J. and Pfurtscheller, Gert and Vaughan, Theresa M.},
+  title   = {Brain--Computer Interfaces for Communication and Control},
+  journal = {Clinical Neurophysiology},
+  year    = {2002},
+  volume  = {113},
+  number  = {6},
+  pages   = {767--791},
+  doi     = {10.1016/S1388-2457(02)00057-3}
+}
+
+@article{pfurtscheller1999erd,
+  author  = {Pfurtscheller, Gert and Lopes da Silva, Fernando H.},
+  title   = {Event-Related {EEG/MEG} Synchronization and Desynchronization: Basic Principles},
+  journal = {Clinical Neurophysiology},
+  year    = {1999},
+  volume  = {110},
+  number  = {11},
+  pages   = {1842--1857},
+  doi     = {10.1016/S1388-2457(99)00141-8}
+}
+
+@article{lotte2018review,
+  author  = {Lotte, Fabien and Bougrain, Laurent and Cichocki, Andrzej and Clerc, Maureen and Congedo, Marco and Rakotomamonjy, Alain and Yger, Florian},
+  title   = {A Review of Classification Algorithms for {EEG}-Based Brain--Computer Interfaces: A 10 Year Update},
+  journal = {Journal of Neural Engineering},
+  year    = {2018},
+  volume  = {15},
+  number  = {3},
+  pages   = {031005},
+  doi     = {10.1088/1741-2552/aab2f2}
+}
+
+@article{hochberg2012reach,
+  author  = {Hochberg, Leigh R. and Bacher, Daniel and Jarosiewicz, Beata and Masse, Nicolas Y. and Simeral, John D. and Vogel, Joern and Haddadin, Sami and Liu, Jie and Cash, Sydney S. and van der Smagt, Patrick and Donoghue, John P.},
+  title   = {Reach and Grasp by People with Tetraplegia Using a Neurally Controlled Robotic Arm},
+  journal = {Nature},
+  year    = {2012},
+  volume  = {485},
+  pages   = {372--375},
+  doi     = {10.1038/nature11076}
+}
+
+@article{meng2016robotic,
+  author  = {Meng, Jianjun and Zhang, Shuying and Bekyo, Angeliki and Olsoe, Jaron and Baxter, Bryan and He, Bin},
+  title   = {Noninvasive Electroencephalogram Based Control of a Robotic Arm for Reach and Grasp Tasks},
+  journal = {Scientific Reports},
+  year    = {2016},
+  volume  = {6},
+  pages   = {38565},
+  doi     = {10.1038/srep38565}
+}
+
+@article{ledoit2004wolf,
+  author  = {Ledoit, Olivier and Wolf, Michael},
+  title   = {A Well-Conditioned Estimator for Large-Dimensional Covariance Matrices},
+  journal = {Journal of Multivariate Analysis},
+  year    = {2004},
+  volume  = {88},
+  number  = {2},
+  pages   = {365--411},
+  doi     = {10.1016/S0047-259X(03)00096-4}
+}
+
+@article{cohen1960kappa,
+  author  = {Cohen, Jacob},
+  title   = {A Coefficient of Agreement for Nominal Scales},
+  journal = {Educational and Psychological Measurement},
+  year    = {1960},
+  volume  = {20},
+  number  = {1},
+  pages   = {37--46},
+  doi     = {10.1177/001316446002000104}
+}
+
+@article{holm1979,
+  author  = {Holm, Sture},
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal = {Scandinavian Journal of Statistics},
+  year    = {1979},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70}
+}
+
+@article{wilcoxon1945,
+  author  = {Wilcoxon, Frank},
+  title   = {Individual Comparisons by Ranking Methods},
+  journal = {Biometrics Bulletin},
+  year    = {1945},
+  volume  = {1},
+  number  = {6},
+  pages   = {80--83},
+  doi     = {10.2307/3001968}
+}
+
+% ---------- Added for the prior-work framing (verified 2026-12-23) ----------
+@article{thompson2014tutorial,
+  author  = {Thompson, David E. and Quitadamo, Lucia R. and Mainardi, Luca and Laghari, Khalil ur Rehman and Gao, Shangkai and Kindermans, Pieter-Jan and Simeral, John D. and Fazel-Rezai, Reza and Matteucci, Matteo and Falk, Tiago H. and Bianchi, Luigi and Chestek, Cynthia A. and Huggins, Jane E.},
+  title   = {Performance Measurement for Brain--Computer or Brain--Machine Interfaces: A Tutorial},
+  journal = {Journal of Neural Engineering},
+  year    = {2014},
+  volume  = {11},
+  number  = {3},
+  pages   = {035001},
+  doi     = {10.1088/1741-2560/11/3/035001}
+}
+
+@misc{wang2012ambulation,
+  author        = {Wang, Po T. and King, Christine E. and Chui, Luis A. and Do, An H. and Nenadic, Zoran},
+  title         = {Self-Paced Brain--Computer Interface Control of Ambulation in a Virtual Reality Environment},
+  year          = {2012},
+  eprint        = {1208.6057},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.HC}
+}
+
+@article{novak2018cybathlon,
+  author  = {Novak, Domen and Sigrist, Roland and Gerig, Nicolas J. and Wyss, Dario and Bauer, Ren{\'e} and G{\"o}tz, Ulrich and Riener, Robert},
+  title   = {Benchmarking Brain--Computer Interfaces Outside the Laboratory: The {Cybathlon} 2016},
+  journal = {Frontiers in Neuroscience},
+  year    = {2018},
+  volume  = {11},
+  pages   = {756},
+  doi     = {10.3389/fnins.2017.00756}
+}
+
+@article{nzakuna2025realworld,
+  author  = {Sedi Nzakuna, Pierre and D'Auria, Emanuele and Paciello, Vincenzo and Gallo, Vincenzo and Kamavuako, Ernest Nlandu and Lay-Ekuakille, Aim{\'e} and Kyamakya, Kyandoghere},
+  title   = {Real-World Evaluation of Deep Learning Decoders for Motor Imagery {EEG}-Based {BCIs}},
+  journal = {Frontiers in Systems Neuroscience},
+  year    = {2025},
+  volume  = {19},
+  pages   = {1718390},
+  doi     = {10.3389/fnsys.2025.1718390}
+}
+
+@article{nawfel2021usability,
+  author  = {Nawfel, Jena L. and Englehart, Kevin B. and Scheme, Erik J.},
+  title   = {A Multi-Variate Approach to Predicting Myoelectric Control Usability},
+  journal = {IEEE Transactions on Neural Systems and Rehabilitation Engineering},
+  year    = {2021},
+  volume  = {29},
+  doi     = {10.1109/TNSRE.2021.3094324}
+}
+
+@article{yong2011pointclick,
+  author  = {Yong, Xinyi and Fatourechi, Mehrdad and Ward, Rabab K. and Birch, Gary E.},
+  title   = {The Design of a Point-and-Click System by Integrating a Self-Paced Brain--Computer Interface With an Eye-Tracker},
+  journal = {IEEE Journal on Emerging and Selected Topics in Circuits and Systems},
+  year    = {2011},
+  volume  = {1},
+  number  = {4},
+  pages   = {590--602}
+}
+
+@article{schwarz2020simulation,
+  author  = {Schwarz, Andreas and H{\"o}ller, Maria Katharina and Pereira, Joana and Ofner, Patrick and M{\"u}ller-Putz, Gernot R.},
+  title   = {Decoding Hand Movements from Human {EEG} to Control a Robotic Arm in a Simulation Environment},
+  journal = {Journal of Neural Engineering},
+  year    = {2020},
+  volume  = {17},
+  number  = {3},
+  pages   = {036010},
+  doi     = {10.1088/1741-2552/ab882e}
+}
+
+@article{mondini2020continuous,
+  author  = {Mondini, Valeria and Kobler, Reinmar J. and Sburlea, Andreea I. and M{\"u}ller-Putz, Gernot R.},
+  title   = {Continuous Low-Frequency {EEG} Decoding of Arm Movement for Closed-Loop, Natural Control of a Robotic Arm},
+  journal = {Journal of Neural Engineering},
+  year    = {2020},
+  volume  = {17},
+  pages   = {046031},
+  doi     = {10.1088/1741-2552/aba6f7}
+}
+
+% ---------- Methods references (verified 2026-12-23) ----------
+@article{butterworth1930,
+  author  = {Butterworth, Stephen},
+  title   = {On the Theory of Filter Amplifiers},
+  journal = {Experimental Wireless and the Wireless Engineer},
+  year    = {1930},
+  volume  = {7},
+  pages   = {536--541}
+}
+
+@article{grossewentrup2008multiclass,
+  author  = {Grosse-Wentrup, Moritz and Buss, Martin},
+  title   = {Multiclass Common Spatial Patterns and Information Theoretic Feature Extraction},
+  journal = {IEEE Transactions on Biomedical Engineering},
+  year    = {2008},
+  volume  = {55},
+  number  = {8},
+  pages   = {1991--2000},
+  doi     = {10.1109/TBME.2008.921154}
+}
+
+@article{fisher1936lda,
+  author  = {Fisher, Ronald A.},
+  title   = {The Use of Multiple Measurements in Taxonomic Problems},
+  journal = {Annals of Eugenics},
+  year    = {1936},
+  volume  = {7},
+  number  = {2},
+  pages   = {179--188},
+  doi     = {10.1111/j.1469-1809.1936.tb02137.x}
+}
+
+@article{cox1958logistic,
+  author  = {Cox, David R.},
+  title   = {The Regression Analysis of Binary Sequences},
+  journal = {Journal of the Royal Statistical Society: Series B (Methodological)},
+  year    = {1958},
+  volume  = {20},
+  number  = {2},
+  pages   = {215--242},
+  doi     = {10.1111/j.2517-6161.1958.tb00292.x}
+}
+
+@article{welch1967psd,
+  author  = {Welch, Peter D.},
+  title   = {The Use of Fast {Fourier} Transform for the Estimation of Power Spectra: A Method Based on Time Averaging over Short, Modified Periodograms},
+  journal = {IEEE Transactions on Audio and Electroacoustics},
+  year    = {1967},
+  volume  = {15},
+  number  = {2},
+  pages   = {70--73},
+  doi     = {10.1109/TAU.1967.1161901}
+}
+
+@article{virtanen2020scipy,
+  author  = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and Haberland, Matt and Reddy, Tyler and Cournapeau, David and others},
+  title   = {{SciPy} 1.0: Fundamental Algorithms for Scientific Computing in {Python}},
+  journal = {Nature Methods},
+  year    = {2020},
+  volume  = {17},
+  number  = {3},
+  pages   = {261--272},
+  doi     = {10.1038/s41592-019-0686-2}
+}
+
+@article{harris2020numpy,
+  author  = {Harris, Charles R. and Millman, K. Jarrod and van der Walt, St{\'e}fan J. and Gommers, Ralf and others},
+  title   = {Array Programming with {NumPy}},
+  journal = {Nature},
+  year    = {2020},
+  volume  = {585},
+  number  = {7825},
+  pages   = {357--362},
+  doi     = {10.1038/s41586-020-2649-2}
+}
+
+@article{hunter2007matplotlib,
+  author  = {Hunter, John D.},
+  title   = {Matplotlib: A {2D} Graphics Environment},
+  journal = {Computing in Science \& Engineering},
+  year    = {2007},
+  volume  = {9},
+  number  = {3},
+  pages   = {90--95},
+  doi     = {10.1109/MCSE.2007.55}
+}
+
+@article{chitta2017roscontrol,
+  author  = {Chitta, Sachin and Marder-Eppstein, Eitan and Meeussen, Wim and Pradeep, Vijay and Rodr{\'i}guez Tsouroukdissian, Adolfo and Bohren, Jonathan and Coleman, David and Magyar, Bence and Raiola, Gennaro and L{\"u}dtke, Mathias and Fern{\'a}ndez Perdomo, Enrique},
+  title   = {ros\_control: A Generic and Simple Control Framework for {ROS}},
+  journal = {Journal of Open Source Software},
+  year    = {2017},
+  volume  = {2},
+  number  = {20},
+  pages   = {456},
+  doi     = {10.21105/joss.00456}
+}
+
+@article{efron1979bootstrap,
+  author  = {Efron, Bradley},
+  title   = {Bootstrap Methods: Another Look at the Jackknife},
+  journal = {The Annals of Statistics},
+  year    = {1979},
+  volume  = {7},
+  number  = {1},
+  pages   = {1--26},
+  doi     = {10.1214/aos/1176344552}
+}
+
+@article{akaike1974aic,
+  author  = {Akaike, Hirotugu},
+  title   = {A New Look at the Statistical Model Identification},
+  journal = {IEEE Transactions on Automatic Control},
+  year    = {1974},
+  volume  = {19},
+  number  = {6},
+  pages   = {716--723},
+  doi     = {10.1109/TAC.1974.1100705}
+}
+
+@article{spearman1904rank,
+  author  = {Spearman, Charles},
+  title   = {The Proof and Measurement of Association between Two Things},
+  journal = {The American Journal of Psychology},
+  year    = {1904},
+  volume  = {15},
+  number  = {1},
+  pages   = {72--101},
+  doi     = {10.2307/1412159}
+}
+
+@article{dunn1961bonferroni,
+  author  = {Dunn, Olive Jean},
+  title   = {Multiple Comparisons among Means},
+  journal = {Journal of the American Statistical Association},
+  year    = {1961},
+  volume  = {56},
+  number  = {293},
+  pages   = {52--64}
+}
+
+@article{lakens2013effectsize,
+  author  = {Lakens, Dani{\"e}l},
+  title   = {Calculating and Reporting Effect Sizes to Facilitate Cumulative Science: A Practical Primer for $t$-Tests and {ANOVAs}},
+  journal = {Frontiers in Psychology},
+  year    = {2013},
+  volume  = {4},
+  pages   = {863},
+  doi     = {10.3389/fpsyg.2013.00863}
+}
+
+@inproceedings{brodersen2010balanced,
+  author    = {Brodersen, Kay H. and Ong, Cheng Soon and Stephan, Klaas E. and Buhmann, Joachim M.},
+  title     = {The Balanced Accuracy and Its Posterior Distribution},
+  booktitle = {Proceedings of the 20th International Conference on Pattern Recognition},
+  year      = {2010},
+  pages     = {3121--3124},
+  doi       = {10.1109/ICPR.2010.764}
+}
+
+@article{roberts2017blockcv,
+  author  = {Roberts, David R. and Bahn, Volker and Ciuti, Simone and Boyce, Mark S. and Elith, Jane and Guillera-Arroita, Gurutzeta and Hauenstein, Severin and Lahoz-Monfort, Jos{\'e} J. and Schr{\"o}der, Boris and Thuiller, Wilfried and Warton, David I. and Wintle, Brendan A. and Hartig, Florian and Dormann, Carsten F.},
+  title   = {Cross-Validation Strategies for Data with Temporal, Spatial, Hierarchical, or Phylogenetic Structure},
+  journal = {Ecography},
+  year    = {2017},
+  volume  = {40},
+  number  = {8},
+  pages   = {913--929},
+  doi     = {10.1111/ecog.02881}
+}
+
+@article{muggeo2003segmented,
+  author  = {Muggeo, Vito M. R.},
+  title   = {Estimating Regression Models with Unknown Break-Points},
+  journal = {Statistics in Medicine},
+  year    = {2003},
+  volume  = {22},
+  number  = {19},
+  pages   = {3055--3071},
+  doi     = {10.1002/sim.1545}
+}
+
+@book{barlow1972isotonic,
+  author    = {Barlow, Richard E. and Bartholomew, David J. and Bremner, J. M. and Brunk, H. D.},
+  title     = {Statistical Inference under Order Restrictions: The Theory and Application of Isotonic Regression},
+  publisher = {Wiley},
+  address   = {London},
+  year      = {1972}
+}
