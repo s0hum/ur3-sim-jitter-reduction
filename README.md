@@ -4,7 +4,7 @@
 
 This repository contains the code, trained parameters, summary results and figures that accompany the paper. EEG recordings from the PhysioNet EEG Motor Movement/Imagery Database (EEGMMIDB) are decoded by a 5-class CSP + LDA classifier and replayed in real time through ROS 2 to drive a simulated Universal Robots UR3 arm in Gazebo. The command jitter studied here is produced entirely by the decoder operating on real EEG (misclassifications, flicker between classes, false activations during rest and delayed onsets); no synthetic noise is added at any stage. Three mitigation stages are evaluated: a decision-stage filter, a Butterworth command-stage reducer, and a learned second-stage decoder. All stages are trained on out-of-fold decoder output and evaluated on held-out runs.
 
-Developed by Sohum Gupta under the mentorship of Dr. Anirban Chakraborty, Michigan State University.
+Developed by Sohum Gupta under the mentorship of Anirban Chakraborty, Michigan State University.
 
 ![Figure 1: methods overview](docs/figures/Figure1_methods_flowchart.png)
 
