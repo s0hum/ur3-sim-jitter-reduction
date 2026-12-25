@@ -1,0 +1,559 @@
+% =====================================================================
+%  From Decoder Error to Arm Motion -- IEEE conference version
+%  Class: IEEEtran (conference mode), bibliography style: IEEEtran.bst
+%  Compile with pdfLaTeX + BibTeX. Main file: main_ieee_v2.tex
+%  Uses figures/ and references_ieee_v2.bib in this folder.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% ---------- Packages ----------
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise]{cleveref}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Table}{Tables}
+\crefname{section}{Section}{Sections}
+\crefname{subsection}{Section}{Sections}
+\crefname{subsubsection}{Section}{Sections}
+\crefname{equation}{Eq.}{Eqs.}
+\crefname{appendix}{Appendix}{Appendices}
+
+% ---------- Shorthands ----------
+\newcommand{\kappaC}{Cohen's~$\kappa$}
+\newcommand{\pmCI}[2]{[#1,\,#2]}
+\newcommand{\repo}{\url{https://github.com/s0hum/ur3-sim-jitter-reduction}}
+
+\begin{document}
+
+% ---------------------------------------------------------------------
+%  TITLE AND AUTHORS
+% ---------------------------------------------------------------------
+\title{From Decoder Error to Arm Motion: Measuring and Mitigating Real EEG Decoder Jitter in a Closed-Loop Simulated UR3 Robotic Arm}
+
+\author{\IEEEauthorblockN{Sohum Gupta}
+\IEEEauthorblockA{\textit{Independent Researcher}\\
+Washington, USA}
+\and
+\IEEEauthorblockN{Anirban Chakraborty}
+\IEEEauthorblockA{\textit{Michigan State University}\\
+East Lansing, Michigan, USA}
+}
+
+\maketitle
+
+% ---------------------------------------------------------------------
+%  ABSTRACT AND KEYWORDS
+% ---------------------------------------------------------------------
+\begin{abstract}
+\textit{Background:} Brain--computer interfaces (BCIs) that control robotic arms from electroencephalography (EEG) make frequent classification errors. Classification accuracy does not show what those errors do to the motion of the arm. \textit{Methods:} We replayed executed and imagined movement EEG from 106 subjects of a public PhysioNet dataset through a five-class decoder (common spatial patterns with linear discriminant analysis) that drove a simulated UR3 arm. No synthetic noise was added. We scored the motion of the raw decoder output and of four post-processing conditions: a decision filter, a Butterworth command filter, both together, and a learned second-stage classifier. \textit{Results:} Across 212 subject--task points, decoder quality (Cohen's~$\kappa$) correlated with the time the arm moved in the cued direction (Spearman $\rho=+0.66$) but hardly with latency or smoothness. Every post-processing condition reduced that time, by 1.8 to 8.3 percentage points. The decision filter reduced false starts, the Butterworth filter made motion smoother but added false starts, and the learned classifier gave the largest smoothness gain on executed movement with no measurable added latency. Some pairs of decision-filter settings with no detectable difference in accuracy produced different false-start rates or smoothness. \textit{Conclusion:} In this simulation, accuracy alone did not describe arm motion. BCI post-processing should also be reported with motion measures.
+\end{abstract}
+
+\begin{IEEEkeywords}
+brain--computer interface, electroencephalography, motor imagery, robotic arm, post-processing, movement smoothness
+\end{IEEEkeywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+A brain--computer interface (BCI) lets a person send commands to a device using brain activity instead of muscles \cite{wolpaw2002bci}. One use is the control of a robotic arm. People with tetraplegia have used implanted electrodes to reach for and grasp objects with such an arm \cite{hochberg2012reach}. Electroencephalography (EEG) records from the scalp and needs no surgery. With EEG, participants have controlled a robotic arm for reach-and-grasp tasks \cite{meng2016robotic}, controlled an arm in a simulated environment with decoded hand movements \cite{schwarz2020simulation}, and steered a real arm continuously from low-frequency EEG \cite{mondini2020continuous}. Simulation frameworks for training and testing motor-imagery control of assistive arms have also been proposed \cite{freer2020mindgrasp}.
+
+Many motor BCIs use the drop in mu and beta rhythm power over the motor cortex that accompanies real or imagined movement \cite{pfurtscheller1999erd}. A common way to decode it is to apply common spatial patterns (CSP) and then a linear classifier \cite{ramoser2000csp,lotte2018review}. Decoders are often summarised by classification accuracy, although performance can be measured in many ways and reporting is not uniform \cite{thompson2014tutorial}. Offline accuracy also does not fully predict performance in use. In a study of self-paced BCI walking in virtual reality, online performance measures accounted for about 21\% of the variance in offline accuracy \cite{wang2012ambulation}. A comparison of deep-learning motor-imagery decoders found that their ranking changed between offline and online settings \cite{nzakuna2025realworld}. The Cybathlon BCI race was introduced to benchmark BCIs in real-time use outside the laboratory \cite{novak2018cybathlon}. In myoelectric prosthesis control, offline accuracy is also reported to be a poor indicator of usability \cite{nawfel2021usability}.
+
+A self-paced BCI must also stay idle when the user does not intend a command, and false activations are a known problem \cite{song2022asynchronous}. Post-processing placed after the classifier, such as a dwell time or a refractory period, has been used to reduce them \cite{townsend2004asynchronous,yong2011pointclick}. Continuous decoders may include a Kalman filter \cite{mondini2020continuous}. Such stages change how a connected device moves. Movement smoothness can be quantified with the spectral arc length (SPARC) and with jerk-based measures \cite{hogan2009sensitivity,balasubramanian2012sparc,balasubramanian2015smoothness}, and SPARC has been recommended for assessing reaching after stroke \cite{mohamedrefai2021smoothness}. In the BCI studies cited above, we did not find a side-by-side measurement of what individual post-processing stages change in the motion of an arm on the same decoder output.
+
+This study makes that measurement in simulation. EEG from a public dataset \cite{schalk2004bci2000,goldberger2000physionet,eegmmidb} was decoded and used to drive a simulated UR3 arm, so all decoding errors come from real recordings. We asked three questions:
+\begin{description}[\IEEEsetlabelwidth{RQ3}]
+\item[RQ1] How is decoder quality related to arm motion? Our hypothesis (H1) was that motion worsens non-linearly as decoder quality falls.
+\item[RQ2] What does each post-processing stage change? Our hypothesis (H2) was that decision filtering reduces false starts, command filtering improves smoothness but adds latency, and a learned classifier keeps most of the benefit without that latency.
+\item[RQ3] Can motion measures separate settings that decision accuracy does not? Our hypothesis (H3) was that they can.
+\end{description}
+
+The contributions are a measurement of these relations on 106 subjects, a paired comparison of post-processing stages on identical decoder output, and an open pipeline for repeating both.
+
+\section{Methods}
+\label{sec:methods}
+
+\Cref{fig:methods} shows the pipeline and \cref{tab:params} lists its parameters.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig1_methods.png}
+  \caption{Pipeline overview. Mitigation stages are trained offline on the training runs (left). The held-out runs are replayed through ROS~2 into the simulated UR3 (right) and then scored (bottom). The settings shown are those of subject S001, executed task.}
+  \label{fig:methods}
+\end{figure}
+
+\subsection{Data}
+\label{sec:data}
+
+We used version 1.0.0 of the PhysioNet EEG Motor Movement/Imagery Dataset \cite{eegmmidb,goldberger2000physionet}, recorded with BCI2000 \cite{schalk2004bci2000}. It holds 64-channel EEG sampled at 160~Hz from 109 volunteers, with 14 runs each. We excluded subjects S088, S092 and S100 because of annotation or sampling-rate problems, which left 106. Runs R01 and R02 are one-minute baselines with eyes open and closed. In the other runs, subjects executed or imagined movement of the left or right fist (executed: R03, R07, R11; imagined: R04, R08, R12) or of both fists or both feet (executed: R05, R09, R13; imagined: R06, R10, R14). Rest periods (T0) separate the cues. No new data were collected.
+
+Models were trained and tested within each subject. The executed task used R01, R03, R05, R07 and R09 for training and R11 and R13 for testing. The imagined task used R01, R04, R06, R08 and R10 for training and R12 and R14 for testing. Test runs were not used for training or tuning. R02 was used only to test false activations during sustained rest. No data augmentation or synthetic noise was used.
+
+\subsection{Preprocessing and Decoder}
+\label{sec:decoder}
+
+We kept 21 channels over sensorimotor cortex (FC5--FC6, C5--C6, CP5--CP6). Signals were filtered causally with a fourth-order Butterworth band-pass filter \cite{butterworth1930} from 8 to 30~Hz and a 60~Hz notch filter ($Q=30$), implemented with SciPy \cite{virtanen2020scipy}. The same filters were used in training and replay. The decoder classified 2~s windows every 0.25~s, giving four decisions per second.
+
+The five classes were left fist, right fist, both fists, both feet and rest. We extended CSP \cite{ramoser2000csp} to several classes by joint approximate diagonalisation and kept the eight filters with the highest mutual information with the class label \cite{grossewentrup2008multiclass}. Their log-variance was classified by linear discriminant analysis \cite{fisher1936lda} with shrinkage, and covariance matrices were estimated with the Ledoit--Wolf method \cite{ledoit2004wolf}. Rest windows were subsampled to balance the classes. Cross-validation was grouped by trial, because random splits of dependent data can give optimistic error estimates \cite{roberts2017blockcv}. We used MNE-Python \cite{gramfort2013mne} and scikit-learn \cite{pedregosa2011sklearn}.
+
+\subsection{Closed-Loop Simulation}
+\label{sec:pipeline}
+
+The system ran as ROS~2 (Lyrical) nodes \cite{macenski2022ros2} with a UR3 model \cite{ur3_ros2} in Gazebo Harmonic \cite{gazebo_harmonic}. Joint velocities were sent through the ros2\_control framework, which follows the earlier ros\_control framework \cite{chitta2017roscontrol}. A replay node streamed the held-out EEG in real time and published the true cue. The decoder node published class probabilities at 4~Hz. A mapper converted the most probable class into joint velocity commands at 50~Hz: left and right fist moved the base pan joint ($\pm0.3$~rad/s), both fists and both feet moved the shoulder lift joint, and rest stopped the arm. Soft limits with hysteresis kept the pan joint within $\pm3.0$~rad and the lift joint between $-2.4$ and $-0.8$~rad. The measured joint velocity was logged and scored. Replay is deterministic, so every condition received the same decoder output.
+
+\subsection{Post-Processing Conditions}
+\label{sec:mitigation}
+
+\subsubsection{Decision filter} Class probabilities $\mathbf{p}_t$ were smoothed with an exponential moving average,
+\begin{equation}
+  \bar{\mathbf{p}}_t = \alpha\,\mathbf{p}_t + (1-\alpha)\,\bar{\mathbf{p}}_{t-1}.
+\end{equation}
+If the largest smoothed probability was below a threshold $\theta$, the candidate class was set to rest. The output changed only after a candidate had appeared in $k$ consecutive decisions (the dwell length).
+
+\subsubsection{Command filter} Between the mapper and the controller, an optional gate required a new direction to persist for $g$ seconds. A causal Butterworth low-pass filter \cite{butterworth1930} followed. Its cutoff was $f_c=\phi f_\text{dec}/2$, where $f_\text{dec}=4$~Hz is the decision rate and $\phi$ was tuned. For S001 this gave $g=0$ and $f_c=0.70$~Hz.
+
+\subsubsection{Both} The decision filter and the command filter were applied together.
+
+\subsubsection{Learned classifier} A multinomial logistic regression \cite{cox1958logistic} replaced both filters. Its inputs were the current decoder probabilities, their moving averages and summaries of the recent command history, and its target was the cued class. Its settings were chosen by leave-one-run-out cross-validation. An output threshold and low-pass filter were then tuned in the same way as the command filter. Because this model reads decoder probabilities and is trained on the cue, it partly decodes the EEG again. It is therefore a decision-stage method and is not directly comparable with a command filter.
+
+\subsection{Training the Post-Processing Stages}
+\label{sec:training}
+
+A decoder makes unrealistically few errors on its own training data. We therefore cut each training run into four contiguous blocks and decoded each block with a decoder fitted without it, leaving a guard gap of one window \cite{roberts2017blockcv}. The filter parameters were found by coordinate search over $\alpha\in\{0.2,\dots,1.0\}$, $\theta\in\{0,\dots,0.6\}$, $k\in\{1,\dots,6\}$, $g\in\{0,\dots,0.4\}$~s and $\phi\in\{0.15,\dots,1.0\}$, minimising
+\begin{equation}
+  J = \mathrm{NRMSE} + 0.15\log_{10}\frac{\text{jerk}}{\text{jerk}_\text{raw}} + 0.15\log_{10}\frac{\text{rev} + 1}{\text{rev}_\text{raw} + 1},
+  \label{eq:cost}
+\end{equation}
+where NRMSE is the normalised root-mean-square error against the cued velocity, jerk is its root-mean-square value and rev is the number of direction reversals per minute. Time moving in the cued direction and time moving during cues had to remain at least 0.8 times that of the raw output. This constraint prevented settings that scored well by hardly moving. Each subject and task was tuned separately.
+
+\begin{table}[!t]
+\centering
+\caption{Pipeline Parameters (Trained Values Are Subject S001's, Executed Task; Every Subject in the Twin Study Receives Its Own)}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}l l X@{}}
+\toprule
+Stage & Parameter & Value \\
+\midrule
+Data            & dataset             & PhysioNet EEGMMIDB v1.0.0, 106 subjects \\
+                & channels            & 21 of 64 (FC5--FC6, C5--C6, CP5--CP6), 160~Hz \\
+                & executed split      & train R01, R03, R05, R07, R09; test R11, R13 \\
+                & imagined split      & train R01, R04, R06, R08, R10; test R12, R14 \\
+Preproc.        & band-pass / notch   & causal 4th-order Butterworth 8--30~Hz; 60~Hz IIR, $Q=30$ \\
+                & window / hop        & 2~s / 0.25~s (4~Hz decisions) \\
+Decoder         & model               & 5-class CSP (8 filters, Ledoit--Wolf) + shrinkage LDA \\
+Decision filter & $\alpha$ / $\theta$ / $k$ & 0.5 / 0.4 / 1 (trained) \\
+Mapper          & speed / rate        & 0.3~rad/s / 50~Hz \\
+                & soft limits         & pan $\pm3.0$~rad; lift $-2.4$ to $-0.8$~rad (hysteresis) \\
+Command stage   & gate / low-pass     & 0~s (off) / 2nd-order Butterworth, $f_c=0.70$~Hz ($\phi=0.35$) \\
+Learned         & model / output      & logistic regression on probability + command history; hard output, threshold 0.4, low-pass 0.30~Hz \\
+Training        & out-of-fold         & 4 contiguous blocks per run, guard gap \\
+                & cost / constraint   & \cref{eq:cost}; correct direction and moving in cues $\ge0.8\times$ raw \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Offline Twin}
+\label{sec:twin}
+
+Gazebo runs in real time, which made it too slow for all subjects and settings. We wrote an offline twin that runs the same processing code and replaces Gazebo with a first-order arm model (no delay, 10~ms time constant) fitted to Gazebo data. The multi-subject results come from this twin. We compared it with Gazebo on subjects S001 and S002, with each simulator training its own learned classifier. Data from the two simulators were not pooled.
+
+\subsection{Experiments}
+\label{sec:experiments}
+
+For RQ1, the raw output of each subject and task gave one point (212 points). Decoder quality was measured with \kappaC{} \cite{cohen1960kappa} of the decisions; balanced accuracy \cite{brodersen2010balanced}, accuracy and false activations during rest were also examined. For RQ2, we compared the raw output with the four post-processing conditions on the test runs, and again on R02, where every movement is false. For RQ3, we ran the decision filter with 27 settings ($\alpha\in\{0.2,0.5,1.0\}$, $\theta\in\{0,0.3,0.5\}$, $k\in\{1,3,5\}$) for every subject and task. The same sweep was used for a within-subject version of RQ1: for each subject and task we computed the Spearman correlation across the 27 settings between the $\kappa$ of the filtered decisions and each motion measure, and we report the median over subjects.
+
+Because left/right and fists/feet cues come from different runs, a five-class decoder could learn differences between runs. We therefore also trained three-class decoders for each task pair. Latency per processing stage was measured in Gazebo for S001 and S002.
+
+\subsection{Motion Measures}
+\label{sec:metrics}
+
+All measures used the measured joint velocity and the cued velocity.
+\begin{itemize}
+\item \textit{Correct direction (\%)}: share of cue time spent moving on the cued joint in the cued direction.
+\item \textit{Direction precision}: share of the moving time during cues that was in the cued direction.
+\item \textit{Latency}: median time from cue onset to the first movement in the cued direction, for cues that were reached.
+\item \textit{False starts per minute}: movement onsets during rest, per minute of rest.
+\item \textit{Reversals per minute}: changes of movement direction.
+\item \textit{SPARC} and \textit{log dimensionless jerk (LDLJ)} \cite{balasubramanian2012sparc,balasubramanian2015smoothness,hogan2009sensitivity}: smoothness over each cue plus 1~s. Values closer to zero are smoother. SPARC is less sensitive to measurement noise than LDLJ \cite{balasubramanian2015smoothness}.
+\end{itemize}
+Correct direction, false starts and latency were chosen as primary measures before the multi-subject results were examined.
+
+\subsection{Statistics}
+\label{sec:stats}
+
+The subject was the unit of analysis. Conditions were compared by the mean paired difference with a 95\% bootstrap confidence interval (CI) \cite{efron1979bootstrap}, the effect size $d_z$ \cite{lakens2013effectsize} and the Wilcoxon signed-rank test \cite{wilcoxon1945} with Holm correction \cite{holm1979} across the four post-processing conditions. For RQ1 we used Spearman correlation \cite{spearman1904rank} and compared a straight line with a two-segment regression with an unknown break-point \cite{muggeo2003segmented}. We accepted a break-point only if the CI of the slope change excluded zero and Akaike's information criterion (AIC) \cite{akaike1974aic} improved by at least 2. Isotonic fits \cite{barlow1972isotonic} are shown for illustration. Bootstrap samples kept both tasks of a subject together. For RQ3, two settings were considered not distinguishable in accuracy if their mean difference was below 1 percentage point and the Wilcoxon $p$ exceeded 0.05. This does not show that they are equal. Differences in false starts or SPARC had to pass a Bonferroni correction \cite{dunn1961bonferroni} over all 351 pairs. Analyses used NumPy \cite{harris2020numpy}, SciPy \cite{virtanen2020scipy} and scikit-learn \cite{pedregosa2011sklearn}; figures used Matplotlib \cite{hunter2007matplotlib}.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{EEG Spectra and Decoder Quality}
+\label{sec:res-eeg}
+
+Spectra of subjects S001--S010, computed with Welch's method \cite{welch1967psd}, showed an alpha peak that was 1.1 to 4.1 times larger with eyes closed than open (\cref{fig:psd}). The size of the 60~Hz mains peak varied widely between subjects, from none to more than 5000 times the neighbouring background.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_psd.png}
+  \caption{Power spectra of unfiltered EEG (Welch method), averaged over subjects S001--S010, for runs R01 (eyes open), R02 (eyes closed) and R03 (executed task). The shaded band is the 8--30~Hz decoder band and the dashed line marks 60~Hz.}
+  \label{fig:psd}
+\end{figure*}
+
+Decoder quality differed widely between subjects. \kappaC{} ranged from $-0.05$ to $0.41$ (median 0.15) for executed movement and from $-0.07$ to $0.32$ (median 0.09) for imagined movement. Median balanced accuracy was 0.32 and 0.27, against a chance level of 0.20. Many subjects were close to chance, especially on imagined movement.
+
+\subsection{Offline Twin and Gazebo}
+\label{sec:res-twin}
+
+The primary measures were similar in the two simulators in most comparisons (\cref{tab:twin}), and in each check both chose the same output setting for the learned classifier. The largest difference was in the latency of the learned classifier, up to 0.58~s. Root-mean-square jerk was about 25\% lower in the twin, so jerk and SPARC from the twin should be read with caution. Full Gazebo results for S001 are in \cref{tab:gazeboS001}.
+
+\begin{table}[!t]
+\centering
+\caption{Offline Twin vs Gazebo on Held-Out Runs (Gazebo / Twin, Measured Joint Velocity). Each Simulator Trained Its Own Learned Mitigator.}
+\label{tab:twin}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Check & Condition & \makecell{Correct\\dir.\ \%} & \makecell{Dir.\\precision} & \makecell{False\\starts/min} & \makecell{Latency\\(s)} \\
+\midrule
+\multirow{3}{*}{\makecell[l]{S001\\executed}} & raw         & 16.6 / 16.7 & 0.41 / 0.41 & 12.1 / 12.1 & 2.39 / 2.37 \\
+                               & Butterworth & 15.2 / 14.8 & 0.42 / 0.42 & 8.9 / 8.9   & 2.65 / 2.65 \\
+                               & learned     & 24.5 / 25.2 & 0.54 / 0.55 & 8.4 / 7.9   & 1.39 / 0.93 \\
+\midrule
+\makecell[l]{S002\\executed}   & learned     & 28.4 / 26.9 & 0.68 / 0.64 & 4.4 / 4.9   & 2.26 / 2.45 \\
+\midrule
+\multirow{3}{*}{\makecell[l]{S002\\imagined}} & raw         & 20.4 / 20.6 & 0.41 / 0.41 & 11.2 / 11.2 & 1.89 / 1.88 \\
+                               & Butterworth & 18.2 / 18.2 & 0.41 / 0.41 & 7.3 / 7.3   & 0.96 / 0.97 \\
+                               & learned     & 17.7 / 18.5 & 0.39 / 0.36 & 12.2 / 13.2 & 0.93 / 0.35 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{RQ1: Decoder Quality and Arm Motion}
+\label{sec:res-rq1}
+
+Across the 212 points, higher $\kappa$ went with more correct-direction time ($\rho=+0.66$) and higher direction precision ($\rho=+0.79$), and only weakly with fewer false starts ($\rho=-0.19$). Latency, SPARC and LDLJ showed little relation with $\kappa$ ($|\rho|\le0.08$; \cref{fig:rq1,tab:rq1}).
+
+With $\kappa$ on the horizontal axis, no two-segment model met our criterion on the pooled data. With other quality measures some did: balanced accuracy for correct direction ($\Delta\mathrm{AIC}=-6.5$) and direction precision ($-2.0$), and decision accuracy for false starts ($-20.2$). Since the answer depends on the quality measure, H1 remains unresolved.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_rq1.pdf}
+  \caption{Decoder quality (\kappaC) and arm motion, one point per subject and task (offline twin). The dashed line is an isotonic fit. The solid line is a two-segment fit; the vertical line and shading give its break-point and the 95\% bootstrap CI.}
+  \label{fig:rq1}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{RQ1: Spearman Correlation Between \kappaC{} and Each Motion Metric, and the Hinge-vs-Line Test (Pooled, 212 Points; LDLJ 206). A Knee Needs $\Delta\mathrm{AIC}\le-2$.}
+\label{tab:rq1}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l r r c r@{}}
+\toprule
+Motion metric & $\rho$ & $p$ & Knee [95\% CI] & $\Delta\mathrm{AIC}$ \\
+\midrule
+Correct dir.\ \% (primary) & $+0.66$ & $7\times10^{-28}$ & 0.16 \pmCI{0.02}{0.26} & $+1.9$ \\
+False starts/min (primary) & $-0.19$ & 0.007             & 0.13 \pmCI{0.02}{0.26} & $+0.9$ \\
+Latency (primary)          & $+0.08$ & 0.25              & 0.03 \pmCI{0.02}{0.25} & $+0.3$ \\
+Direction precision        & $+0.79$ & $7\times10^{-47}$ & 0.15 \pmCI{0.02}{0.26} & $+1.1$ \\
+SPARC                      & $+0.06$ & 0.38              & 0.02 \pmCI{0.02}{0.26} & $+3.6$ \\
+LDLJ                       & $+0.01$ & 0.94              & 0.14 \pmCI{0.01}{0.25} & $+1.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Within subjects, filter settings with higher filtered-decision $\kappa$ gave more correct-direction time (median $\rho=+0.83$ executed, $+0.65$ imagined) and shorter latency ($-0.72$, $-0.26$). They also gave more false starts ($+0.67$, $+0.62$) and lower SPARC ($-0.59$, $-0.35$; \cref{fig:rq1within}). The last two relations depended strongly on the dwell length (\cref{tab:dwell}). They weakened as $k$ increased and were close to zero or reversed at $k=5$. A longer dwell lowered both the mean $\kappa$ and the false-start rate. We therefore do not conclude that improving $\kappa$ in itself makes the arm less stable. Filter settings also change motion directly, so this analysis does not isolate decoder quality.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_rq1_within.pdf}
+  \caption{Filtered-decision $\kappa$ and arm motion across 27 decision-filter settings. Both axes are centred on the mean of each subject and task. Lines are binned means.}
+  \label{fig:rq1within}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Median Within-Subject Spearman $\rho$ Between Filtered-Decision $\kappa$ and Two Motion Metrics, Overall and at Each Dwell Length $k$}
+\label{tab:dwell}
+\footnotesize
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+& \multicolumn{2}{c}{False starts/min} & \multicolumn{2}{c}{SPARC} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Settings used & Exec. & Imag. & Exec. & Imag. \\
+\midrule
+All 27        & $+0.67$ & $+0.62$ & $-0.59$ & $-0.35$ \\
+$k=1$ (9)     & $+0.64$ & $+0.51$ & $-0.52$ & $-0.29$ \\
+$k=3$ (9)     & $+0.52$ & $+0.32$ & $-0.22$ & $-0.18$ \\
+$k=5$ (9)     & $-0.18$ & $+0.06$ & $-0.08$ & $+0.03$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: Post-Processing Stages}
+\label{sec:res-rq2}
+
+\Cref{tab:rq2means} gives the mean of each condition, \cref{tab:rq2diff,fig:rq2} the change from raw output, and \cref{tab:contrasts} the contrasts between conditions.
+
+All four conditions reduced correct-direction time, by 1.8 to 8.3 percentage points. Direction precision changed by less than 0.02. The decision filter reduced false starts by 1.0 per minute (executed) and 4.0 per minute (imagined) and gave a small gain in SPARC. The command filter raised SPARC by 0.45 and 0.36. It added 0.22~s of latency on executed movement, less than the 0.5--0.7~s we had expected. It also increased false starts in the task runs by 3.4 and 3.9 per minute. A likely explanation is that the smoothed command continues into the rest period after a cue, but we did not test this. The learned classifier gave the largest SPARC gain on executed movement ($+0.59$) without a measurable change in latency. It also lost the most correct-direction time (4.8 and 8.3 points). H2 was therefore only partly supported.
+
+\begin{table*}[!t]
+\centering
+\caption{RQ2: Closed-Loop Arm Motion per Condition, Mean Over 106 Subjects [95\% CI] (Offline Twin, Held-Out Runs). $\star$~Primary Metric.}
+\label{tab:rq2means}
+\footnotesize
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+Condition & Correct dir.\ \%$^\star$ & Dir.\ precision & Latency (s)$^\star$ & False starts/min$^\star$ & SPARC \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Executed}} \\
+Raw decoder output   & 23.1 \pmCI{21.1}{25.1} & 0.423 \pmCI{0.393}{0.454} & 1.47 \pmCI{1.36}{1.57} & 8.8 \pmCI{8.1}{9.4}   & $-2.80$ \pmCI{$-2.87$}{$-2.74$} \\
+Decision filter only & 21.3 \pmCI{19.4}{23.2} & 0.431 \pmCI{0.399}{0.463} & 1.54 \pmCI{1.43}{1.65} & 7.8 \pmCI{7.1}{8.5}   & $-2.72$ \pmCI{$-2.78$}{$-2.66$} \\
+Command stage only   & 20.3 \pmCI{18.5}{22.2} & 0.430 \pmCI{0.399}{0.461} & 1.69 \pmCI{1.57}{1.81} & 12.1 \pmCI{11.2}{13.1} & $-2.35$ \pmCI{$-2.40$}{$-2.30$} \\
+Both stages          & 19.0 \pmCI{17.3}{20.8} & 0.431 \pmCI{0.398}{0.463} & 1.75 \pmCI{1.62}{1.88} & 9.8 \pmCI{9.1}{10.6}  & $-2.27$ \pmCI{$-2.32$}{$-2.23$} \\
+Learned mitigator    & 18.2 \pmCI{15.9}{20.7} & 0.435 \pmCI{0.394}{0.477} & 1.49 \pmCI{1.37}{1.61} & 7.7 \pmCI{6.7}{8.7}   & $-2.21$ \pmCI{$-2.28$}{$-2.15$} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Imagined}} \\
+Raw decoder output   & 20.4 \pmCI{18.5}{22.4} & 0.350 \pmCI{0.324}{0.377} & 1.27 \pmCI{1.17}{1.38} & 10.5 \pmCI{9.8}{11.1}  & $-2.82$ \pmCI{$-2.88$}{$-2.76$} \\
+Decision filter only & 17.3 \pmCI{15.4}{19.2} & 0.358 \pmCI{0.328}{0.389} & 1.28 \pmCI{1.16}{1.41} & 6.5 \pmCI{5.8}{7.2}    & $-2.55$ \pmCI{$-2.60$}{$-2.50$} \\
+Command stage only   & 17.9 \pmCI{16.1}{19.8} & 0.350 \pmCI{0.324}{0.377} & 1.32 \pmCI{1.20}{1.44} & 14.3 \pmCI{13.5}{15.2} & $-2.46$ \pmCI{$-2.51$}{$-2.41$} \\
+Both stages          & 15.7 \pmCI{14.0}{17.5} & 0.353 \pmCI{0.323}{0.383} & 1.42 \pmCI{1.28}{1.56} & 8.7 \pmCI{8.0}{9.4}    & $-2.22$ \pmCI{$-2.27$}{$-2.18$} \\
+Learned mitigator    & 12.1 \pmCI{10.1}{14.3} & 0.340 \pmCI{0.305}{0.376} & 1.42 \pmCI{1.26}{1.58} & 9.1 \pmCI{7.8}{10.5}   & $-2.34$ \pmCI{$-2.43$}{$-2.25$} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{RQ2: Mean Paired Change From Raw Decoder Output [95\% Bootstrap CI], With the Number of Subjects That Changed in the Better Direction (Out of 106 Unless Another Total Is Shown; Subjects Without a Value, e.g., No Cue Reached, Are Left Out). Bold: Holm-Corrected $p<0.05$.}
+\label{tab:rq2diff}
+\footnotesize
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Stage & Correct dir.\ (points) & Latency (s) & False starts/min & SPARC \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Executed}} \\
+Decision filter & $\mathbf{-1.8}$ \pmCI{$-2.3$}{$-1.4$}, 12 & $\mathbf{+0.08}$ \pmCI{$-0.00$}{$+0.15$}, 19 & $\mathbf{-1.0}$ \pmCI{$-1.6$}{$-0.4$}, 58 & $\mathbf{+0.09}$ \pmCI{$+0.03$}{$+0.14$}, 59 \\
+Command stage   & $\mathbf{-2.7}$ \pmCI{$-3.0$}{$-2.4$}, 4  & $\mathbf{+0.22}$ \pmCI{$+0.15$}{$+0.29$}, 17 & $\mathbf{+3.4}$ \pmCI{$+2.7$}{$+4.0$}, 14 & $\mathbf{+0.45}$ \pmCI{$+0.40$}{$+0.51$}, 102 \\
+Both stages     & $\mathbf{-4.0}$ \pmCI{$-4.6$}{$-3.5$}, 3  & $\mathbf{+0.29}$ \pmCI{$+0.18$}{$+0.39$}, 18 & $\mathbf{+1.1}$ \pmCI{$+0.4$}{$+1.7$}, 32 & $\mathbf{+0.53}$ \pmCI{$+0.47$}{$+0.59$}, 103 \\
+Learned         & $\mathbf{-4.8}$ \pmCI{$-6.4$}{$-3.2$}, 33 & $+0.00$ \pmCI{$-0.13$}{$+0.13$}, 43/102          & $\mathbf{-1.1}$ \pmCI{$-2.1$}{$-0.1$}, 66 & $\mathbf{+0.59}$ \pmCI{$+0.51$}{$+0.67$}, 97 \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Imagined}} \\
+Decision filter & $\mathbf{-3.2}$ \pmCI{$-3.7$}{$-2.6$}, 8  & $+0.01$ \pmCI{$-0.11$}{$+0.13$}, 42/105 & $\mathbf{-4.0}$ \pmCI{$-4.9$}{$-3.1$}, 84 & $\mathbf{+0.27}$ \pmCI{$+0.20$}{$+0.35$}, 83 \\
+Command stage   & $\mathbf{-2.5}$ \pmCI{$-2.8$}{$-2.2$}, 4  & $+0.05$ \pmCI{$-0.07$}{$+0.16$}, 34 & $\mathbf{+3.9}$ \pmCI{$+3.1$}{$+4.7$}, 18 & $\mathbf{+0.36}$ \pmCI{$+0.30$}{$+0.42$}, 96 \\
+Both stages     & $\mathbf{-4.7}$ \pmCI{$-5.3$}{$-4.1$}, 4  & $+0.15$ \pmCI{$-0.00$}{$+0.30$}, 35/105 & $\mathbf{-1.7}$ \pmCI{$-2.7$}{$-0.8$}, 64 & $\mathbf{+0.60}$ \pmCI{$+0.52$}{$+0.68$}, 103 \\
+Learned         & $\mathbf{-8.3}$ \pmCI{$-9.8$}{$-6.8$}, 17 & $+0.15$ \pmCI{$-0.01$}{$+0.32$}, 41/99 & $\mathbf{-1.3}$ \pmCI{$-2.6$}{$+0.1$}, 66 & $\mathbf{+0.48}$ \pmCI{$+0.37$}{$+0.58$}, 81/105 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_rq2.pdf}
+  \caption{Mean paired change from the raw decoder output, with 95\% bootstrap CIs ($n=106$ per task). The fourth panel is the sustained-rest run R02.}
+  \label{fig:rq2}
+\end{figure*}
+
+We also removed inputs from the learned classifier and replayed it on logged Gazebo data from S001 and S002. On executed movement, the version with command history only moved in the correct direction 5.8\% and 4.9\% of the time. The version with decoder probabilities only reached 27.5\% and 31.3\%, compared with 13.8\% and 15.4\% for a command filter tuned on the same logs. This pattern did not hold for imagined movement in S002, where both reduced versions moved very little (1.8\% and 2.7\%, against 17.0\% for the command filter). These are results from two subjects only.
+
+\subsection{Sustained Rest}
+\label{sec:res-rest}
+
+On R02, the raw decoders chose a movement class in 20.1\% (executed) and 27.6\% (imagined) of decisions, giving 5.3 and 6.0 false starts per minute (\cref{tab:r02}). The decision filter lowered these to 4.1 and 2.9. The command filter alone did not clearly change the rate. The learned classifier gave 3.8 and 3.5.
+
+\begin{table}[!t]
+\centering
+\caption{False Activations (False Starts/min) During Sustained Rest (R02, Eyes Closed). Mean Over 106 Subjects and Change From Raw [95\% CI]; Bold: Holm $p<0.05$.}
+\label{tab:r02}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+& \multicolumn{2}{c}{Executed decoders} & \multicolumn{2}{c}{Imagined decoders} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Stage & Mean & Change vs raw & Mean & Change vs raw \\
+\midrule
+Raw          & 5.3 & ---                                      & 6.0 & --- \\
+Dec.\ filter & 4.1 & $\mathbf{-1.19}$ \pmCI{$-1.58$}{$-0.83$} & 2.9 & $\mathbf{-3.11}$ \pmCI{$-3.91$}{$-2.39$} \\
+Command      & 5.2 & $-0.03$ \pmCI{$-0.48$}{$+0.46$}          & 5.7 & $-0.32$ \pmCI{$-0.89$}{$+0.30$} \\
+Both         & 4.1 & $\mathbf{-1.11}$ \pmCI{$-1.62$}{$-0.59$} & 3.3 & $\mathbf{-2.78}$ \pmCI{$-3.61$}{$-1.98$} \\
+Learned      & 3.8 & $\mathbf{-1.49}$ \pmCI{$-2.32$}{$-0.64$} & 3.5 & $\mathbf{-2.51}$ \pmCI{$-3.55$}{$-1.49$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ3: Motion Measures and Decision Accuracy}
+\label{sec:res-rq3}
+
+Of 351 pairs of settings, 16 (executed) and 6 (imagined) met our definition of indistinguishable accuracy and differed significantly in false starts or SPARC. For example, $(\alpha,\theta,k)=(1.0,0.3,1)$ and $(1.0,0.5,3)$ differed in decision accuracy by 0.45 points ($p=0.86$), but the second had 4.5 fewer false starts per minute and SPARC higher by 0.30. This supports H3. \Cref{tab:rq3} lists the strongest executed-task pairs.
+
+\subsection{Latency}
+\label{sec:res-latency}
+
+In Gazebo, the median time from cue onset to the first correct decision was 1.4 to 2.3~s, which includes the effect of the 2~s window (\cref{tab:latency}). The command filter added about 0.3~s and the simulated arm added almost nothing.
+
+\begin{table}[!t]
+\centering
+\caption{Per-Stage Latency in Gazebo (Median Seconds Over Cue Trials in Which Every Stage Reached the Cued Direction)}
+\label{tab:latency}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l l c c c c c c@{}}
+\toprule
+Subj. & Condition & Trials & Decoder & \makecell{Mapper\\+ filter} & \makecell{Command\\stage} & Arm & Total \\
+\midrule
+S001 & raw     & 19/30 & 2.25 & 0.02 & 0.00    & 0.00 & 2.27 \\
+S001 & reduced & 17/30 & 2.25 & 0.26 & 0.32    & 0.00 & 2.84 \\
+S001 & learned & 12/30 & 2.00 & 0.01 & $-0.18$ & 0.00 & 1.72 \\
+S002 & raw     & 20/30 & 2.13 & 0.01 & 0.00    & 0.00 & 2.14 \\
+S002 & reduced & 16/30 & 2.00 & 0.01 & 0.32    & 0.00 & 2.46 \\
+S002 & learned & 14/30 & 1.38 & 0.01 & 0.65    & 0.00 & 1.83 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Five-Class and Three-Class Decoders}
+\label{sec:res-confound}
+
+Within each task pair, the three-class decoders were more accurate than the five-class decoders (\cref{fig:confound}). Balanced accuracy was 0.61 against 0.38 for executed left/right, 0.48 against 0.23 for imagined left/right, 0.66 against 0.56 for executed fists/feet and 0.49 against 0.41 for imagined fists/feet. The five-class decoders labelled 52\% (executed) and 62\% (imagined) of left/right cue windows as fists or feet. All other results use the five-class decoders.
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.75\textwidth]{fig6_5class_vs_3class.pdf}
+  \caption{Five-class and per-task three-class decoders. (A) Balanced accuracy within task; the dashed line is three-class chance. (B) Share of cue windows that the five-class decoder assigned to the other task. Means of 106 subjects with 95\% bootstrap CIs.}
+  \label{fig:confound}
+\end{figure*}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Accuracy and Motion}
+
+Better decoders mainly moved the arm in the cued direction more often. They were not clearly faster or smoother. Some filter settings that accuracy did not separate still differed in false starts and smoothness. Earlier studies reported gaps between offline accuracy and performance in use \cite{wang2012ambulation,nzakuna2025realworld,nawfel2021usability}. Our study does not test use by a person. It suggests that a related gap can appear between decisions and device motion, so tuning on accuracy alone may miss differences that matter for control.
+
+\subsection{Trade-Offs Between Stages}
+
+No condition improved every measure. The reduction of false activations by the decision filter agrees with earlier use of dwell times for this purpose \cite{townsend2004asynchronous,yong2011pointclick}. The command filter smoothed the motion at the price of delay and more false starts after cues, a cost that decision accuracy cannot show because the filter acts after the decision. The learned classifier did well on smoothness and false starts but lost the most correct movement, particularly with the weaker imagined-movement decoders. Which condition is preferable depends on whether a user values fewer unintended movements, smoother motion or more correct movement.
+
+Most of the delay came from decoding. Shorter windows might reduce it, but their effect on accuracy was not tested here.
+
+\subsection{Recommendations}
+
+We suggest reporting correct-direction time, false starts, latency and a smoothness measure along with accuracy, selecting post-processing settings against these measures, and reporting latency for each stage.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+\item The EEG is from healthy volunteers and was replayed offline. Users could not see the arm or adapt to it, so the results say nothing about patients or assistive benefit.
+\item Decoders were weak, and the results may differ for better ones.
+\item The per-task decoders were clearly more accurate within task than the five-class decoders used here.
+\item The simulated arm tracks commands almost perfectly, unlike a physical arm.
+\item The twin was checked against Gazebo on only two subjects.
+\item R02 was recorded with eyes closed, while the rest data used for training had eyes open. This may raise the false-activation rate.
+\item For 47 of 106 subjects on imagined movement and 29 on executed movement, the learned classifier ended with no threshold and the widest output filter. The training code uses this setting as a fallback when no setting meets the constraint, but it can also be selected normally. The stored results do not distinguish the two cases.
+\item Latency was computed only for cues that were reached, so the trials differ between conditions.
+\item Only the stages described here were compared. Other methods, such as shared control, were not tested.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusions}
+
+In a simulation driven by real EEG from 106 subjects, decoder quality was related to how often a robotic arm moved in the cued direction but hardly to its smoothness or latency. Each post-processing condition improved some motion measures and reduced correct-direction time. Motion measures also separated some settings that decision accuracy did not. Future work should test better decoders, for example Riemannian classifiers \cite{barachant2012riemann}, shorter decoding windows, a user in the loop and a more realistic arm model.
+
+\appendix
+\section{Supplementary Tables}
+\label{app:tables}
+
+\begin{table}[!h]
+\centering
+\caption{Gazebo Closed Loop for S001, Executed Task, Measured Joint Velocity, Held-Out Runs R11 and R13}
+\label{tab:gazeboS001}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+Condition & \makecell{Correct\\dir.\ \%} & \makecell{Dir.\\prec.} & \makecell{False\\starts/min} & \makecell{Latency\\(s)} & NRMSE & SPARC \\
+\midrule
+Raw            & 16.6 & 0.41 & 12.1 & 2.39 & 0.847 & $-2.76$ \\
+Butter.\ + dec.\ filter & 15.2 & 0.42 & 8.9  & 2.65 & 0.806 & $-2.73$ \\
+Learned        & 24.5 & 0.54 & 8.4  & 1.39 & 0.777 & $-2.06$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\caption{Contrasts That Isolate Each Stage: Mean Paired Difference [95\% CI] and Holm-Corrected $p$ Over the Three Contrasts}
+\label{tab:contrasts}
+\footnotesize
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Metric & \makecell{Adding the command stage\\to the decision filter} & \makecell{Adding the decision filter\\to the command stage} & \makecell{Learned mitigator\\vs both stages} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Executed}} \\
+Correct direction \% & $-2.2$ \pmCI{$-2.5$}{$-2.0$}, $p<0.001$ & $-1.3$ \pmCI{$-1.8$}{$-0.9$}, $p<0.001$ & $-0.8$ \pmCI{$-2.5$}{$+1.0$}, $p=0.26$ \\
+Latency (s)          & $+0.21$ \pmCI{$+0.12$}{$+0.28$}, $p<0.001$ & $+0.06$ \pmCI{$-0.03$}{$+0.14$}, $p=0.002$ & $-0.28$ \pmCI{$-0.41$}{$-0.15$}, $p<0.001$ \\
+False starts/min     & $+2.1$ \pmCI{$+1.5$}{$+2.6$}, $p<0.001$ & $-2.3$ \pmCI{$-2.9$}{$-1.7$}, $p<0.001$ & $-2.2$ \pmCI{$-3.2$}{$-1.1$}, $p<0.001$ \\
+SPARC                & $+0.44$ \pmCI{$+0.39$}{$+0.50$}, $p<0.001$ & $+0.08$ \pmCI{$+0.05$}{$+0.11$}, $p<0.001$ & $+0.06$ \pmCI{$-0.01$}{$+0.13$}, $p=0.017$ \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Imagined}} \\
+Correct direction \% & $-1.5$ \pmCI{$-1.8$}{$-1.3$}, $p<0.001$ & $-2.2$ \pmCI{$-2.7$}{$-1.7$}, $p<0.001$ & $-3.6$ \pmCI{$-5.1$}{$-2.1$}, $p<0.001$ \\
+Latency (s)          & $+0.14$ \pmCI{$+0.05$}{$+0.22$}, $p<0.001$ & $+0.09$ \pmCI{$-0.03$}{$+0.20$}, $p=0.025$ & $-0.00$ \pmCI{$-0.18$}{$+0.18$}, $p=0.84$ \\
+False starts/min     & $+2.3$ \pmCI{$+1.8$}{$+2.7$}, $p<0.001$ & $-5.6$ \pmCI{$-6.5$}{$-4.8$}, $p<0.001$ & $+0.4$ \pmCI{$-0.9$}{$+1.9$}, $p=0.62$ \\
+SPARC                & $+0.33$ \pmCI{$+0.28$}{$+0.37$}, $p<0.001$ & $+0.24$ \pmCI{$+0.18$}{$+0.30$}, $p<0.001$ & $-0.11$ \pmCI{$-0.20$}{$-0.03$}, $p=0.030$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[!h]
+\centering
+\caption{RQ3: The Eight Strongest Pairs of Decision-Filter Settings (Executed Task) With Indistinguishable Filtered Decision Accuracy but Different Motion. Settings Are $(\alpha,\theta,k)$; Differences Are B $-$ A.}
+\label{tab:rq3}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+Setting A & Setting B & \makecell{Acc.\\diff} & \makecell{Acc.\\$p$} & \makecell{False st./\\min diff} & \makecell{SPARC\\diff} \\
+\midrule
+(1.0, 0.3, 1) & (1.0, 0.5, 3) & $+0.45$ & 0.86 & $-4.48$ & $+0.299$ \\
+(1.0, 0.0, 1) & (1.0, 0.5, 3) & $+0.69$ & 0.69 & $-4.17$ & $+0.285$ \\
+(0.2, 0.5, 1) & (1.0, 0.5, 1) & $+0.83$ & 0.12 & $+6.82$ & $-0.650$ \\
+(0.5, 0.5, 1) & (1.0, 0.5, 1) & $+0.07$ & 0.69 & $+3.50$ & $-0.253$ \\
+(0.2, 0.5, 3) & (1.0, 0.0, 1) & $-0.40$ & 0.55 & $+5.13$ & $-0.516$ \\
+(0.2, 0.5, 3) & (1.0, 0.3, 1) & $-0.16$ & 0.68 & $+5.44$ & $-0.529$ \\
+(0.5, 0.5, 3) & (1.0, 0.3, 1) & $-0.27$ & 0.93 & $+4.51$ & $-0.318$ \\
+(0.5, 0.5, 3) & (1.0, 0.0, 1) & $-0.52$ & 0.75 & $+4.20$ & $-0.304$ \\
+\bottomrule
+\multicolumn{6}{@{}p{0.95\columnwidth}@{}}{\scriptsize Accuracy differences in points. All false-start and SPARC differences: Bonferroni-corrected $p<0.05$ over 351 pairs (raw $p<2\times10^{-9}$).}
+\end{tabular}
+\end{table}
+
+\section*{Data and Code Availability}
+
+The EEG data are available from PhysioNet (\url{https://physionet.org/content/eegmmidb/1.0.0/}, doi:10.13026/C28G6P). Code, result tables, figures, some of the trained post-processing parameters and a record of how each dataset was produced are available at \repo. Session logs are not stored there and can be regenerated with the included scripts.
+
+\section*{Acknowledgment}
+
+We thank the creators of the EEG Motor Movement/Imagery Dataset and PhysioNet for making the data available. This work received no specific funding. The authors declare no competing interests. An AI system (Claude, Anthropic) was used to draft the text of the Abstract and Sections~I--V and to check numbers and references. The authors are responsible for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references_ieee_v2}
+
+\end{document}
